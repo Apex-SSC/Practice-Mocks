@@ -53,7 +53,7 @@
 </head>
 <body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col">
 
-<!-- TOP COMMERCIAL & ADMIN HEADER -->
+<!-- TOP COMMERCIAL &  HEADER -->
 <header class="sticky top-0 z-40 bg-gradient-to-r from-slate-950 via-blue-950 to-indigo-950 text-white shadow-lg border-b border-white/10">
   <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
     <!-- Brand -->
@@ -67,15 +67,7 @@
 
     <!-- Role Switcher + Student Auth + Tools -->
     <div class="flex flex-wrap items-center gap-2">
-      <!-- Mode Switcher Pill -->
-      <div class="bg-white/10 p-1 rounded-xl flex items-center gap-1 border border-white/10">
-        <button id="pill-mode-student" onclick="switchRoleMode('student')" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-xs font-bold transition">
-          🎓 Student Storefront
-        </button>
-        <button id="pill-mode-admin" onclick="requestAdminMode()" class="px-2.5 py-1 rounded-lg text-blue-200 hover:text-white text-xs font-semibold transition">
-          🛡️ Owner / Admin
-        </button>
-      </div>
+     
 
       <!-- Student Account Area -->
       <div id="hdr-auth-area" class="flex items-center gap-1.5"></div>
@@ -646,7 +638,7 @@
     <p class="text-xs text-slate-500">Enter your Owner PIN to manage mock sets, pricing, and student accounts. (Default preview PIN: <strong class="font-mono text-blue-600">1234</strong>)</p>
     <input type="password" id="admin-pin-input" placeholder="Enter PIN (1234)" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-center text-lg font-mono tracking-widest">
     <div class="flex justify-between items-center gap-2">
-      <button onclick="quickDemoAdminUnlock()" class="text-xs font-bold text-blue-600 hover:underline">⚡ 1-Click Demo Unlock</button>
+      
       <div class="flex gap-2">
         <button onclick="closeModal('modal-admin-pin')" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Cancel</button>
         <button onclick="verifyAdminPin()" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold">Unlock</button>
@@ -1689,18 +1681,12 @@ function switchRoleMode(mode) {
     return;
   }
   roleMode = mode;
-  const pStu = document.getElementById("pill-mode-student");
-  const pAdm = document.getElementById("pill-mode-admin");
   if (mode === "admin") {
-    pAdm.className = "px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 text-xs font-extrabold transition";
-    pStu.className = "px-2.5 py-1 rounded-lg text-blue-200 hover:text-white text-xs font-semibold transition";
     document.getElementById("student-top-bar").classList.add("hidden");
     hideAllViews();
     document.getElementById("view-admin").classList.remove("hidden");
     switchAdminTab("dashboard");
   } else {
-    pStu.className = "px-2.5 py-1 rounded-lg bg-blue-600 text-white text-xs font-bold transition";
-    pAdm.className = "px-2.5 py-1 rounded-lg text-blue-200 hover:text-white text-xs font-semibold transition";
     document.getElementById("student-top-bar").classList.remove("hidden");
   }
 }
@@ -3276,6 +3262,16 @@ function restoreFullBackup(event) {
 initTheme();
 syncBrandAndHeader();
 goHome();
+  // Secret Admin Lock: Sirf ?admin=true URL ya Ctrl+Shift+A se khulega
+if (new URLSearchParams(window.location.search).get("admin") === "true") {
+  requestAdminMode();
+}
+document.addEventListener("keydown", e => {
+  if (e.ctrlKey && e.shiftKey && e.key.toUpperCase() === "A") {
+    e.preventDefault();
+    requestAdminMode();
+  }
+});
 </script>
 </body>
 </html>
