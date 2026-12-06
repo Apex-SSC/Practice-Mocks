@@ -1686,8 +1686,22 @@ function applySharedCatalogPayload(remotePayload) {
   }
 }
 
+let _sbAuthFailed = false;
+
+function buildSupabaseHeaders(key) {
+  const headers = {
+    "apikey": key
+  };
+  // Only send JWT Bearer token when key is a classic JWT (eyJ...).
+  // Newer sb_publishable_ keys are accepted via `apikey` header and fail if passed as Bearer JWT.
+  if (key && key.startsWith("eyJ")) {
+    headers["Authorization"] = `Bearer ${key}`;
+  }
+  return headers;
+}
+
 async function pushSharedCatalogToSupabase(forceImmediate = false) {
-  if (_sbApplyingRemote) return;
+  if (_sbApplyingRemote || _sbAuthFailed) return;
   const { url, key } = getSupabaseConfig();
   if (!url || !key) return;
 
@@ -1702,13 +1716,17 @@ async function pushSharedCatalogToSupabase(forceImmediate = false) {
       const res = await fetch(endpoint, {
         method: "POST",
         headers: {
+          ...buildSupabaseHeaders(key),
           "Content-Type": "application/json",
-          "apikey": key,
-          "Authorization": `Bearer ${key}`,
           "Prefer": "resolution=merge-duplicates,return=representation"
         },
         body: JSON.stringify(body)
       });
+      if (res.status === 401 || res.status === 403) {
+        _sbAuthFailed = true;
+        showToast("Supabase key rejected (401/403). Paste classic anon key starting with eyJ in Studio → 3-Tier Cloud Setup.", "⚠️");
+        return;
+      }
       if (res.ok) {
         const rows = await res.json().catch(() => []);
         if (rows && rows[0] && rows[0].updated_at) {
@@ -1730,18 +1748,20 @@ async function pushSharedCatalogToSupabase(forceImmediate = false) {
 }
 
 async function pullSharedCatalogFromSupabase(silent = true) {
+  if (_sbAuthFailed) return;
   const { url, key } = getSupabaseConfig();
   if (!url || !key) return;
   try {
     const endpoint = `${url}/rest/v1/mockmint_state?id=eq.${encodeURIComponent(SUPABASE_SHARED_ROW_ID)}&select=id,payload,updated_at`;
     const res = await fetch(endpoint, {
       method: "GET",
-      headers: {
-        "apikey": key,
-        "Authorization": `Bearer ${key}`
-      },
+      headers: buildSupabaseHeaders(key),
       cache: "no-store"
     });
+    if (res.status === 401 || res.status === 403) {
+      _sbAuthFailed = true;
+      return;
+    }
     if (!res.ok) return;
     const rows = await res.json();
     if (!Array.isArray(rows) || rows.length === 0) {
@@ -3852,6 +3872,7 @@ function loadGoLiveForm() {
   document.getElementById("golive-script-preview").textContent = SUPABASE_SQL_TEMPLATE;
 }
 function saveCloudKeys() {
+  _sbAuthFailed = false;
   appState.config.razorpayKey = document.getElementById("cfg-rzp-key").value.trim();
   appState.config.supabaseUrl = document.getElementById("cfg-sb-url").value.trim();
   appState.config.supabaseAnon = document.getElementById("cfg-sb-anon").value.trim();
