@@ -86,8 +86,8 @@
       <!-- Student Auth -->
       <div id="hdr-auth-area" class="flex items-center gap-1.5"></div>
 
-      <!-- Owner / Educator Studio Toggle -->
-      <button onclick="toggleAdminModeButton()" id="btn-admin-toggle" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold transition" title="Educator & Owner Studio">
+      <!-- Owner / Educator Studio Toggle (Hidden from students until Owner unlocks via secret shortcut/URL) -->
+      <button onclick="toggleAdminModeButton()" id="btn-admin-toggle" class="hidden px-2.5 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold shadow-xs transition" title="Educator & Owner Studio">
         🛡️ Studio
       </button>
 
@@ -1719,10 +1719,12 @@ function syncBrandAndHeader() {
   if (xpEl) xpEl.textContent = `${appState.xp || 0} XP • Next Rank: ${rank.next}`;
 
   const adminBtn = document.getElementById("btn-admin-toggle");
-  adminBtn.textContent = adminUnlocked ? (roleMode === "admin" ? "👁️ Storefront" : "🛡️ Admin Active") : "🛡️ Studio";
-  adminBtn.className = adminUnlocked
-    ? "px-2.5 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold shadow-xs transition"
-    : "px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold transition";
+  if (adminUnlocked) {
+    adminBtn.classList.remove("hidden");
+    adminBtn.textContent = roleMode === "admin" ? "👁️ Storefront" : "🛡️ Admin Active";
+  } else {
+    adminBtn.classList.add("hidden");
+  }
 
   const authArea = document.getElementById("hdr-auth-area");
   const u = appState.currentUser;
