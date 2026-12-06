@@ -1224,8 +1224,8 @@ function getDefaultFoundationState() {
       supportContact: "WhatsApp Support: +91-9876543210 • support@mockmint.in",
       adminPin: "1234",
       razorpayKey: "",
-      supabaseUrl: "",
-      supabaseAnon: ""
+      supabaseUrl: "https://tcjloughtxmogxcpqdqw.supabase.co",
+      supabaseAnon: "sb_publishable_4e-HHb_3M3iBERWuzwRxDg_Agoeb19u"
     },
     coupons: [
       { code: "MINT50", discountPct: 50 },
@@ -1631,6 +1631,138 @@ let currentSubjectId = null;
 let currentTopicId = null;
 let currentBankMode = "mistakes";
 
+const SUPABASE_SHARED_ROW_ID = "shared_catalog";
+let _sbSyncTimer = null;
+let _sbLastCloudUpdatedAt = null;
+let _sbApplyingRemote = false;
+
+function getSupabaseConfig() {
+  const url = (appState?.config?.supabaseUrl || "https://tcjloughtxmogxcpqdqw.supabase.co").trim().replace(/\/+$/, "");
+  const key = (appState?.config?.supabaseAnon || "sb_publishable_4e-HHb_3M3iBERWuzwRxDg_Agoeb19u").trim();
+  return { url, key };
+}
+
+function buildSharedCatalogPayload() {
+  return {
+    config: {
+      ...(appState.config || {}),
+      supabaseUrl: getSupabaseConfig().url,
+      supabaseAnon: getSupabaseConfig().key
+    },
+    coupons: appState.coupons || [],
+    masterSets: appState.masterSets || {},
+    exams: appState.exams || [],
+    reports: appState.reports || []
+  };
+}
+
+function applySharedCatalogPayload(remotePayload) {
+  if (!remotePayload || typeof remotePayload !== "object") return false;
+  if (!Array.isArray(remotePayload.exams) || !remotePayload.masterSets) return false;
+  _sbApplyingRemote = true;
+  try {
+    const localCfg = appState.config || {};
+    appState.config = {
+      ...localCfg,
+      ...(remotePayload.config || {}),
+      supabaseUrl: (remotePayload.config?.supabaseUrl || localCfg.supabaseUrl || "https://tcjloughtxmogxcpqdqw.supabase.co").trim(),
+      supabaseAnon: (remotePayload.config?.supabaseAnon || localCfg.supabaseAnon || "sb_publishable_4e-HHb_3M3iBERWuzwRxDg_Agoeb19u").trim()
+    };
+    if (Array.isArray(remotePayload.coupons)) appState.coupons = remotePayload.coupons;
+    appState.masterSets = remotePayload.masterSets;
+    appState.exams = remotePayload.exams;
+    if (Array.isArray(remotePayload.reports)) appState.reports = remotePayload.reports;
+
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+    } catch (e) {}
+    syncBrandAndHeader();
+    if (!activeExam && document.getElementById("view-exam").classList.contains("hidden") && document.getElementById("view-result").classList.contains("hidden")) {
+      refreshCurrentView();
+    }
+    return true;
+  } finally {
+    _sbApplyingRemote = false;
+  }
+}
+
+async function pushSharedCatalogToSupabase(forceImmediate = false) {
+  if (_sbApplyingRemote) return;
+  const { url, key } = getSupabaseConfig();
+  if (!url || !key) return;
+
+  const doPush = async () => {
+    try {
+      const endpoint = `${url}/rest/v1/mockmint_state?on_conflict=id`;
+      const body = [{
+        id: SUPABASE_SHARED_ROW_ID,
+        payload: buildSharedCatalogPayload(),
+        updated_at: new Date().toISOString()
+      }];
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": key,
+          "Authorization": `Bearer ${key}`,
+          "Prefer": "resolution=merge-duplicates,return=representation"
+        },
+        body: JSON.stringify(body)
+      });
+      if (res.ok) {
+        const rows = await res.json().catch(() => []);
+        if (rows && rows[0] && rows[0].updated_at) {
+          _sbLastCloudUpdatedAt = rows[0].updated_at;
+        }
+      }
+    } catch (err) {
+      // Offline or network transient error: localStorage remains safe
+    }
+  };
+
+  if (forceImmediate) {
+    clearTimeout(_sbSyncTimer);
+    await doPush();
+  } else {
+    clearTimeout(_sbSyncTimer);
+    _sbSyncTimer = setTimeout(doPush, 350);
+  }
+}
+
+async function pullSharedCatalogFromSupabase(silent = true) {
+  const { url, key } = getSupabaseConfig();
+  if (!url || !key) return;
+  try {
+    const endpoint = `${url}/rest/v1/mockmint_state?id=eq.${encodeURIComponent(SUPABASE_SHARED_ROW_ID)}&select=id,payload,updated_at`;
+    const res = await fetch(endpoint, {
+      method: "GET",
+      headers: {
+        "apikey": key,
+        "Authorization": `Bearer ${key}`
+      },
+      cache: "no-store"
+    });
+    if (!res.ok) return;
+    const rows = await res.json();
+    if (!Array.isArray(rows) || rows.length === 0) {
+      // Seed initial catalog into Supabase if table is currently empty
+      await pushSharedCatalogToSupabase(true);
+      return;
+    }
+    const row = rows[0];
+    if (row && row.payload) {
+      const changed = row.updated_at !== _sbLastCloudUpdatedAt;
+      _sbLastCloudUpdatedAt = row.updated_at || new Date().toISOString();
+      if (changed) {
+        applySharedCatalogPayload(row.payload);
+        if (!silent) showToast("Synced latest questions from MockMint Cloud!", "☁️");
+      }
+    }
+  } catch (err) {
+    // Fallback to localStorage seamlessly
+  }
+}
+
 function saveState() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
@@ -1638,6 +1770,9 @@ function saveState() {
     showToast("Browser storage nearly full! Export JSON backup in Studio.", "⚠️");
   }
   syncBrandAndHeader();
+  if (!_sbApplyingRemote && (roleMode === "admin" || adminUnlocked)) {
+    pushSharedCatalogToSupabase(false);
+  }
 }
 
 function resolveMockSet(ref) {
@@ -3720,7 +3855,9 @@ function saveCloudKeys() {
   appState.config.razorpayKey = document.getElementById("cfg-rzp-key").value.trim();
   appState.config.supabaseUrl = document.getElementById("cfg-sb-url").value.trim();
   appState.config.supabaseAnon = document.getElementById("cfg-sb-anon").value.trim();
-  saveState(); showToast("Cloud API keys saved!");
+  saveState();
+  pushSharedCatalogToSupabase(true);
+  showToast("Cloud API keys saved & synced!");
 }
 function copyTextFallback(text) { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta); }
 function copySupabaseSql() { copyTextFallback(SUPABASE_SQL_TEMPLATE); showToast("Copied Supabase SQL!"); }
@@ -3918,6 +4055,10 @@ goHome();
 if (new URLSearchParams(window.location.search).get("admin") === "true") requestAdminMode();
 document.addEventListener("keydown", e => {
   if (e.ctrlKey && e.shiftKey && e.key.toUpperCase() === "A") { e.preventDefault(); requestAdminMode(); }
+});
+pullSharedCatalogFromSupabase(true);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) pullSharedCatalogFromSupabase(true);
 });
 </script>
 </body>
