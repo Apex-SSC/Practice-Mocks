@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- VERSION: v2.3 | Date: 2026-12-08 | Features: Untimed 25-Q Practice + Per-Q Timer + KaTeX Auto-LaTeX + Supabase Sync -->
+<!-- VERSION: v2.6 | Date: 2026-12-08 | Features: Untimed 25-Q Practice + Per-Q Timer + KaTeX Auto-LaTeX + Supabase Sync -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -582,6 +582,7 @@
               ⏱ Time on Q1: 0s
             </span>
             <button onclick="togglePracticeBookmark()" id="btn-prac-bookmark" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold">☆ Save</button>
+            <button onclick="flagPracticeQuestionForReview()" id="btn-prac-flag" class="px-2.5 py-1 rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 text-xs font-semibold" title="Flag question to verify later without stopping your test">🚩 Flag Later</button>
           </div>
         </div>
 
@@ -1103,33 +1104,88 @@
 // ============================================================================
 // 1. KATEX + AUTO-LATEX MATH RENDERING HELPER
 // ============================================================================
-function autoLatexText(text) {
-  if (!text) return "";
-  let s = String(text);
-  // Strip any stray $ signs that were injected mid-identifier by an older pass
+function cleanPlainMathString(str) {
+  if (!str) return "";
+  let s = String(str);
+  // Fix any corrupted tokens from earlier versions
+  s = s.replace(/\$\s*\\?si\s*\$\s*n/gi, "sin");
+  s = s.replace(/\\co(?=[s²³^a-zA-Z])/gi, "cos");
   s = s.replace(/([a-zA-Z0-9])\$([a-zA-Z0-9])/g, "$1$2");
+  // Normalize superscripts like eⁿ, x², y³, n²
+  const supMap = { "⁰":"0", "¹":"1", "²":"2", "³":"3", "⁴":"4", "⁵":"5", "⁶":"6", "⁷":"7", "⁸":"8", "⁹":"9", "ⁿ":"n" };
+  s = s.replace(/([a-zA-Z0-9\)\]])([⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ]+)/g, (_, base, sups) => {
+    const exp = [...sups].map(ch => supMap[ch] || ch).join("");
+    return `${base}^(${exp})`;
+  });
+  return s;
+}
 
-  const segments = s.split(/(\$\$[\s\S]*?\$\$|\$[^$\n]+?\$)/g);
-  return segments.map((seg, idx) => {
-    if (idx % 2 === 1) return seg;
-    return seg
-      .replace(/√\(([^()]+)\)/g, (_, inner) => `$\\sqrt{${inner}}$`)
-      .replace(/√(\d+)/g, (_, num) => `$\\sqrt{${num}}$`)
-      .replace(/\b(cos|sin|tan|sec|csc|cot)([²³]|\^2|\^3)/g, (_, fn, sup) => {
-        const power = (sup === "²" || sup === "^2") ? "2" : "3";
-        return `$\\${fn}^{${power}}$`;
-      })
-      .replace(/\b(cos|sin|tan|sec|csc|cot)\b/g, (_, fn) => `$\\${fn}$`)
-      .replace(/π/g, "$\\pi$")
-      .replace(/f[′']/g, "$f'$")
-      .replace(/([a-zA-Z0-9\)\]])\^(\{[^}]+\}|[0-9a-zA-Z\-]+)/g, (_, base, exp) => {
-        const cleanExp = exp.replace(/^\{|\}$/g, "");
-        if (/^(cos|sin|tan|sec|csc|cot)$/i.test(base)) return base;
-        return `$${base}^{${cleanExp}}$`;
-      })
-      .replace(/<=/g, "$\\le$")
-      .replace(/>=/g, "$\\ge$");
-  }).join("");
+function renderInlineKatexHtml(expr, displayMode = false) {
+  if (typeof katex !== "undefined" && typeof katex.renderToString === "function") {
+    try {
+      return katex.renderToString(expr, {
+        displayMode,
+        throwOnError: false,
+        strict: false
+      });
+    } catch (e) {}
+  }
+  return escapeHtml(expr);
+}
+
+function formatMathHtml(rawText) {
+  if (!rawText) return "";
+  const cleaned = cleanPlainMathString(rawText);
+
+  // If already containing $...$ or $$...$$, render those segments cleanly with KaTeX
+  const tokenRegex = /(\$\$[\s\S]*?\$\$|\$[^$\n]+?\$)/g;
+  const parts = cleaned.split(tokenRegex);
+  let html = "";
+
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i];
+    if (!part) continue;
+    if (part.startsWith("$$") && part.endsWith("$$")) {
+      html += renderInlineKatexHtml(part.slice(2, -2).trim(), true);
+    } else if (part.startsWith("$") && part.endsWith("$")) {
+      html += renderInlineKatexHtml(part.slice(1, -1).trim(), false);
+    } else {
+      // Plain text segment: tokenize math tokens, escape normal text, render math via KaTeX
+      const placeholders = [];
+      const stash = (renderedHtml) => {
+        const key = `@@MMKATEX${placeholders.length}@@`;
+        placeholders.push(renderedHtml);
+        return key;
+      };
+
+      let work = part
+        .replace(/\b(cos|sin|tan|sec|csc|cot)\^\(([^()]+)\)/g, (_, fn, exp) =>
+          stash(renderInlineKatexHtml(`\${fn}^{${exp}}`, false))
+        )
+        .replace(/π/g, () => stash(renderInlineKatexHtml("\pi", false)))
+        .replace(/\bf[′']/g, () => stash(renderInlineKatexHtml("f'", false)))
+        .replace(/(?:√|sqrt)\(([^()]+)\)/gi, (_, inner) =>
+          stash(renderInlineKatexHtml(`\sqrt{${inner}}`, false))
+        )
+        .replace(/([a-zA-Z0-9\)\]])\^\(([^()]+)\)/g, (_, base, exp) =>
+          stash(renderInlineKatexHtml(`${base}^{${exp}}`, false))
+        )
+        .replace(/([a-zA-Z0-9\)\]])\^([0-9]+)/g, (_, base, exp) =>
+          stash(renderInlineKatexHtml(`${base}^{${exp}}`, false))
+        );
+
+      let safeHtml = escapeHtml(work);
+      placeholders.forEach((rHtml, idx) => {
+        safeHtml = safeHtml.replace(`@@MMKATEX${idx}@@`, rHtml);
+      });
+      html += safeHtml;
+    }
+  }
+  return html;
+}
+
+function autoLatexText(text) {
+  return cleanPlainMathString(text);
 }
 
 function renderMathSafe(containerEl) {
@@ -1145,9 +1201,7 @@ function renderMathSafe(containerEl) {
       ignoredTags: ["script", "noscript", "style", "textarea", "pre", "code"],
       throwOnError: false
     });
-  } catch (e) {
-    // Graceful fallback if KaTeX is still loading
-  }
+  } catch (e) {}
 }
 
 // ============================================================================
@@ -1158,8 +1212,11 @@ let currentLang = localStorage.getItem("mockmint_lang") || "en";
 function getLocalizedText(rawText) {
   if (!rawText) return "";
   const parts = String(rawText).split("|").map(s => s.trim());
-  const chosen = parts.length < 2 ? parts[0] : (currentLang === "hi" ? parts[1] : parts[0]);
-  return autoLatexText(chosen);
+  return parts.length < 2 ? parts[0] : (currentLang === "hi" ? parts[1] : parts[0]);
+}
+
+function getFormattedText(rawText) {
+  return formatMathHtml(getLocalizedText(rawText));
 }
 
 function updateLangButtonsUI() {
@@ -2055,7 +2112,7 @@ function renderPracticeQuestion() {
 
   const qTextEl = document.getElementById("prac-q-text");
   qTextEl.style.fontSize = `${appState.fontSize || 16}px`;
-  qTextEl.innerHTML = escapeHtml(getLocalizedText(q.text));
+  qTextEl.innerHTML = getFormattedText(q.text);
 
   const letters = ["A", "B", "C", "D"];
   const optsEl = document.getElementById("prac-options");
@@ -2086,7 +2143,7 @@ function renderPracticeQuestion() {
     return `
       <button type="button" ${rec.submitted ? "disabled" : `onclick="selectPracticeOption(${oi})"`} class="w-full text-left p-3.5 rounded-xl border-2 ${cardClass} flex items-center gap-3 transition">
         <span class="w-7 h-7 rounded-lg ${badgeClass} flex items-center justify-center text-xs font-extrabold shrink-0">${letters[oi]}</span>
-        <span class="text-sm font-medium leading-snug">${escapeHtml(getLocalizedText(opt))}</span>
+        <span class="text-sm font-medium leading-snug">${getFormattedText(opt)}</span>
         ${statusTag}
       </button>
     `;
@@ -2107,7 +2164,7 @@ function renderPracticeQuestion() {
     const optBreakdowns = Array.isArray(q.optionExps) && q.optionExps.length
       ? `<div class="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-1 text-xs">
           <div class="font-extrabold text-slate-600 dark:text-slate-300">Option Breakdown:</div>
-          ${q.optionExps.map((oe, i) => `<div class="${i === q.ans ? "text-emerald-700 dark:text-emerald-300 font-bold" : "text-slate-600 dark:text-slate-400"}"><strong>${letters[i]}:</strong> ${escapeHtml(getLocalizedText(oe))}</div>`).join("")}
+          ${q.optionExps.map((oe, i) => `<div class="${i === q.ans ? "text-emerald-700 dark:text-emerald-300 font-bold" : "text-slate-600 dark:text-slate-400"}"><strong>${letters[i]}:</strong> ${getFormattedText(oe)}</div>`).join("")}
         </div>`
       : "";
 
@@ -2124,7 +2181,7 @@ function renderPracticeQuestion() {
       </div>
       <div class="text-xs sm:text-sm leading-relaxed text-slate-800 dark:text-slate-200">
         <div class="font-extrabold text-slate-900 dark:text-white mb-1">📘 Original / Step-by-Step Solution:</div>
-        <div class="whitespace-pre-line">${escapeHtml(getLocalizedText(q.exp || "Detailed solution provided."))}</div>
+        <div class="whitespace-pre-line">${getFormattedText(q.exp || "Detailed solution provided.")}</div>
       </div>
       ${optBreakdowns}
     `;
@@ -2245,6 +2302,23 @@ function pracNextQuestion() {
   }
 }
 
+
+function flagPracticeQuestionForReview() {
+  if (!activePractice) return;
+  const q = activePractice.questions[activePractice.index];
+  appState.reports = appState.reports || [];
+  appState.reports.push({
+    id: "rep_" + Date.now(),
+    uid: q.uid,
+    topic: q.catLabel || activePractice.topic,
+    questionText: q.text,
+    reason: "Solo Testing Flag — Check Key/Solution Later",
+    createdAt: Date.now()
+  });
+  saveState(true);
+  showToast("Flagged for later review — keep practicing!", "🚩");
+}
+
 function togglePracticeBookmark() {
   if (!activePractice) return;
   const q = activePractice.questions[activePractice.index];
@@ -2358,8 +2432,8 @@ function finishPracticeSession() {
               <span class="font-extrabold">Q${b.qNo}. ${!b.submitted ? "⚪ Not Submitted" : b.isCorrect ? "✅ Correct" : `❌ Wrong (Chose ${letters[b.selected]}, Ans: ${letters[b.question.ans]})`}</span>
               <span class="font-mono font-bold px-2.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">⏱ ${formatDurationSec(b.timeTakenSec)}</span>
             </div>
-            <div class="text-sm font-semibold">${escapeHtml(getLocalizedText(b.question.text))}</div>
-            <div class="text-xs text-slate-600 dark:text-slate-300 whitespace-pre-line"><strong>Solution:</strong> ${escapeHtml(getLocalizedText(b.question.exp))}</div>
+            <div class="text-sm font-semibold">${getFormattedText(b.question.text)}</div>
+            <div class="text-xs text-slate-600 dark:text-slate-300 whitespace-pre-line"><strong>Solution:</strong> ${getFormattedText(b.question.exp)}</div>
           </div>
         `).join("")}
       </div>
@@ -3140,7 +3214,7 @@ function renderExamQuestion() {
 
   const qTextEl = document.getElementById("exam-q-text");
   qTextEl.style.fontSize = `${appState.fontSize || 16}px`;
-  qTextEl.innerHTML = escapeHtml(getLocalizedText(q.text));
+  qTextEl.innerHTML = getFormattedText(q.text);
 
   const letters = ["A", "B", "C", "D"];
   document.getElementById("exam-options").innerHTML = q.options.map((opt, oi) => {
@@ -3148,7 +3222,7 @@ function renderExamQuestion() {
     return `
       <button onclick="selectExamOption(${oi})" class="w-full text-left p-3.5 rounded-xl border-2 ${sel ? "border-blue-600 bg-blue-50 dark:bg-blue-950/40" : "border-slate-200 dark:border-slate-700 hover:border-blue-400"} flex items-center gap-3 transition">
         <span class="w-7 h-7 rounded-lg ${sel ? "bg-blue-600 text-white" : "bg-slate-100 dark:bg-slate-800"} flex items-center justify-center text-xs font-extrabold shrink-0">${letters[oi]}</span>
-        <span class="text-sm font-medium">${escapeHtml(getLocalizedText(opt))}</span>
+        <span class="text-sm font-medium">${getFormattedText(opt)}</span>
       </button>
     `;
   }).join("");
@@ -3254,8 +3328,8 @@ function renderTimedResultSolutions() {
           <span>Q${i + 1}. ${status}</span>
           <span class="font-mono text-slate-500">⏱ ${lastResultData.qTimeSec[i]}s</span>
         </div>
-        <div class="text-sm font-semibold">${escapeHtml(getLocalizedText(q.text))}</div>
-        <div class="text-xs text-slate-600 dark:text-slate-300 whitespace-pre-line"><strong>Solution:</strong> ${escapeHtml(getLocalizedText(q.exp))}</div>
+        <div class="text-sm font-semibold">${getFormattedText(q.text)}</div>
+        <div class="text-xs text-slate-600 dark:text-slate-300 whitespace-pre-line"><strong>Solution:</strong> ${getFormattedText(q.exp)}</div>
       </div>
     `;
   }).join("");
@@ -3329,8 +3403,8 @@ function openBankView(mode) {
   list.innerHTML = items.map((q, i) => `
     <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-2">
       <div class="text-xs font-extrabold text-teal-600">Q${i + 1} • ${escapeHtml(q.catLabel || "Concept")} • Answer: Option ${letters[q.ans]}</div>
-      <div class="text-sm font-semibold">${escapeHtml(getLocalizedText(q.text))}</div>
-      <div class="text-xs text-slate-600 dark:text-slate-300 whitespace-pre-line"><strong>Solution:</strong> ${escapeHtml(getLocalizedText(q.exp))}</div>
+      <div class="text-sm font-semibold">${getFormattedText(q.text)}</div>
+      <div class="text-xs text-slate-600 dark:text-slate-300 whitespace-pre-line"><strong>Solution:</strong> ${getFormattedText(q.exp)}</div>
     </div>
   `).join("");
   renderMathSafe(list);
@@ -3380,8 +3454,8 @@ function handleGlobalSearch(qStr) {
   box.innerHTML = matches.map((q, i) => `
     <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-1.5">
       <div class="text-xs font-bold text-teal-600">${escapeHtml(q.catLabel || "Concept")} • ${escapeHtml(q.setTitle || "")}</div>
-      <div class="text-sm font-semibold">${escapeHtml(getLocalizedText(q.text))}</div>
-      <div class="text-xs text-slate-500">${escapeHtml(getLocalizedText(q.exp))}</div>
+      <div class="text-sm font-semibold">${getFormattedText(q.text)}</div>
+      <div class="text-xs text-slate-500">${getFormattedText(q.exp)}</div>
     </div>
   `).join("");
   renderMathSafe(box);
