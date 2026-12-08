@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- VERSION: v2.6 | Date: 2026-12-08 | Features: Untimed 25-Q Practice + Per-Q Timer + KaTeX Auto-LaTeX + Supabase Sync -->
+<!-- VERSION: v2.9 | Date: 2026-12-08 | Features: Untimed 25-Q Practice + Per-Q Timer + Permission-Based KaTeX Engine + Supabase Sync -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -40,6 +40,19 @@
   }
   @keyframes pulseRed { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
   .timer-critical { animation: pulseRed 1s infinite; }
+  .mm-math-box {
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+  }
+  .mm-math-box .katex {
+    font-size: 1.06em;
+  }
+  .mm-math-box .katex-display {
+    margin: 0.45em 0;
+  }
   @media print {
     header, footer, #student-top-bar, .no-print { display: none !important; }
     body { background: #fff !important; color: #000 !important; }
@@ -467,6 +480,7 @@
           </div>
           <div class="flex items-center gap-1.5 flex-wrap">
             <button onclick="toggleLanguage()" class="lang-toggle-btn px-2.5 py-1 rounded-lg bg-blue-600 text-white text-xs font-bold shadow-2xs">🌐 View in: हिंदी</button>
+            <button onclick="requestApplyKatexForSection('mock')" id="btn-apply-katex-exam" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-bold" title="Ask permission and apply KaTeX math rendering to this mock">∑ Run KaTeX</button>
             <button onclick="toggleRoughPad()" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold">🧮 Rough</button>
             <button onclick="toggleBookmarkCurrent()" id="btn-exam-bookmark" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold">☆ Save</button>
             <button onclick="changeFontSize(-1)" class="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-bold">A-</button>
@@ -582,6 +596,7 @@
               ⏱ Time on Q1: 0s
             </span>
             <button onclick="togglePracticeBookmark()" id="btn-prac-bookmark" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold">☆ Save</button>
+            <button onclick="requestApplyKatexForSection('practice')" id="btn-apply-katex-prac" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-bold" title="Ask permission and apply KaTeX math rendering to this practice set">∑ Run KaTeX</button>
             <button onclick="flagPracticeQuestionForReview()" id="btn-prac-flag" class="px-2.5 py-1 rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 text-xs font-semibold" title="Flag question to verify later without stopping your test">🚩 Flag Later</button>
           </div>
         </div>
@@ -1104,104 +1119,141 @@
 // ============================================================================
 // 1. KATEX + AUTO-LATEX MATH RENDERING HELPER
 // ============================================================================
-function cleanPlainMathString(str) {
-  if (!str) return "";
-  let s = String(str);
-  // Fix any corrupted tokens from earlier versions
-  s = s.replace(/\$\s*\\?si\s*\$\s*n/gi, "sin");
-  s = s.replace(/\\co(?=[s²³^a-zA-Z])/gi, "cos");
-  s = s.replace(/([a-zA-Z0-9])\$([a-zA-Z0-9])/g, "$1$2");
-  // Normalize superscripts like eⁿ, x², y³, n²
-  const supMap = { "⁰":"0", "¹":"1", "²":"2", "³":"3", "⁴":"4", "⁵":"5", "⁶":"6", "⁷":"7", "⁸":"8", "⁹":"9", "ⁿ":"n" };
-  s = s.replace(/([a-zA-Z0-9\)\]])([⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ]+)/g, (_, base, sups) => {
-    const exp = [...sups].map(ch => supMap[ch] || ch).join("");
-    return `${base}^(${exp})`;
-  });
-  return s;
+function getMathFontScaleEm() {
+  const px = Number(appState?.fontSize) || 16;
+  return Number((1 + (px - 16) * 0.035).toFixed(3));
 }
 
-function renderInlineKatexHtml(expr, displayMode = false) {
+function renderKatexExpr(expr, displayMode = false) {
+  const scale = getMathFontScaleEm();
   if (typeof katex !== "undefined" && typeof katex.renderToString === "function") {
     try {
-      return katex.renderToString(expr, {
-        displayMode,
-        throwOnError: false,
-        strict: false
-      });
+      const rendered = katex.renderToString(expr, { displayMode, throwOnError: false, strict: false });
+      if (displayMode) {
+        return `<div class="mm-math-box" style="font-size:${scale}em">${rendered}</div>`;
+      }
+      return `<span class="inline-block max-w-full align-middle" style="font-size:${scale}em">${rendered}</span>`;
     } catch (e) {}
   }
-  return escapeHtml(expr);
+  // Safe fallback if KaTeX hasn't loaded yet or offline without local bundle
+  const fallback = String(expr)
+    .replace(/\frac\{([^{}]+)\}\{([^{}]+)\}/g, "($1)/($2)")
+    .replace(/\sqrt\{([^{}]+)\}/g, "√($1)")
+    .replace(/\pi/g, "π")
+    .replace(/\theta/g, "θ")
+    .replace(/\le/g, "≤")
+    .replace(/\ge/g, "≥");
+  return `<span class="font-mono" style="font-size:${scale}em">${escapeHtml(fallback)}</span>`;
+}
+
+// Repairs questions where $ signs are misplaced or missing around LaTeX
+function repairBrokenLatex(str) {
+  str = str.replace(/\\{2,}(?=(?:sin|cos|tan|cot|sec|pi|frac|sqrt|theta)(?![a-zA-Z]))/g, "\\");
+  const latex = /\\[a-zA-Z]+|\^\{|_\{/;
+  const outside = str.replace(/\$\$[\s\S]*?\$\$|\$[^$\n]+?\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]/g, " ");
+  const prose = (str.match(/\$[^$\n]+?\$/g) || []).some(m =>
+    /\b(find|then|value|if|the)\b/i.test(m.replace(/\\text\{[^}]*\}/g, "")));
+  if (!latex.test(outside) && !prose) return str; // already fine
+  if (/\\[(\[]/.test(str)) return str;
+  const tokens = str.replace(/(?<!\\)\$/g, "").split(/(\s+|[\u0900-\u097F]+)/);
+  let out = "", math = "", gap = "", depth = 0;
+  const flush = () => {
+    if (!math) return;
+    const tail = (math.match(/[.,;:?]+$/) || [""])[0];
+    out += "$" + math.slice(0, math.length - tail.length) + "$" + tail;
+    math = "";
+  };
+  for (const t of tokens) {
+    if (!t) continue;
+    if (/^\s+$/.test(t)) { if (depth > 0) math += t; else gap += t; continue; }
+    const isMath = depth > 0 || /\\[a-zA-Z%]|[\^_=]|^[a-zA-Z0-9]*'?\([^)]*\)[.,?]?$/.test(t);
+    if (isMath) {
+      if (depth > 0) math += t;
+      else { flush(); out += gap; gap = ""; math = t; }
+      depth += (t.match(/\{/g) || []).length - (t.match(/\}/g) || []).length;
+    } else { flush(); out += gap + t; gap = ""; }
+  }
+  flush();
+  return out + gap;
+}
+
+// Converts normally typed maths (no $ or LaTeX) into $...$ for KaTeX
+function toLatexRun(s) {
+  const extra = {"ℝ":"\\mathbb{R} ","ℤ":"\\mathbb{Z} ","ℚ":"\\mathbb{Q} ","ℕ":"\\mathbb{N} ","ℂ":"\\mathbb{C} ","∅":"\\emptyset ","ℵ":"\\aleph ","≅":"\\cong ","≃":"\\simeq ","∼":"\\sim ","◁":"\\triangleleft ","⊕":"\\oplus ","⊗":"\\otimes ","⇒":"\\Rightarrow ","⇔":"\\Leftrightarrow ","↦":"\\mapsto ","∮":"\\oint ","∬":"\\iint ","∭":"\\iiint ","¬":"\\neg ","∧":"\\wedge ","∨":"\\vee ","∖":"\\setminus ","⊇":"\\supseteq ","⊃":"\\supset ","∘":"\\circ ","⟨":"\\langle ","⟩":"\\rangle ","‖":"\\Vert ","⌊":"\\lfloor ","⌋":"\\rfloor ","⌈":"\\lceil ","⌉":"\\rceil ","α":"\\alpha ","β":"\\beta ","γ":"\\gamma ","δ":"\\delta ","ε":"\\epsilon ","ζ":"\\zeta ","η":"\\eta ","ι":"\\iota ","κ":"\\kappa ","λ":"\\lambda ","μ":"\\mu ","ν":"\\nu ","ξ":"\\xi ","ρ":"\\rho ","σ":"\\sigma ","τ":"\\tau ","υ":"\\upsilon ","φ":"\\phi ","χ":"\\chi ","ψ":"\\psi ","ω":"\\omega ","Γ":"\\Gamma ","Δ":"\\Delta ","Θ":"\\Theta ","Λ":"\\Lambda ","Ξ":"\\Xi ","Φ":"\\Phi ","Ψ":"\\Psi ","Ω":"\\Omega "};
+  s = s.replace(/[ℝℤℚℕℂ∅ℵ≅≃∼◁⊕⊗⇒⇔↦∮∬∭¬∧∨∖⊇⊃∘⟨⟩‖⌊⌋⌈⌉αβγδεζηικλμνξρστυφχψωΓΔΘΛΞΦΨΩ]/g, m => extra[m]);
+  s = s.replace(/(?<![\\a-zA-Z])(arcsin|arccos|arctan|sinh|cosh|tanh|coth|det|ker|dim|max|min|sup|inf|exp|gcd|arg|deg|limsup|liminf)(?=\s*[\(_])/g, (_, f) => /^lim(sup|inf)$/.test(f) ? "\\" + f + " " : "\\" + f);
+
+  const sup = {"⁰":"0","¹":"1","²":"2","³":"3","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","ⁿ":"n"};
+  s = s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ]+/g, m => "^{" + [...m].map(c => sup[c]).join("") + "}");
+  const P = String.raw`\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)`;
+  s = s.replace(new RegExp("(?:sqrt|√)\\s*(" + P + "|\\d+|[a-z])", "gi"), (_, a) => "\\sqrt{" + a.replace(/^\((.*)\)$/, "$1") + "}");
+  s = s.replace(new RegExp("\\^(" + P + ")", "g"), (_, a) => "^{" + a.slice(1, -1) + "}").replace(/\^(-?\d+|[a-zA-Z])/g, "^{$1}");
+  const atom = "(?:(?:sin|cos|tan|cot|sec|cosec|log|ln)(?:\\^\\{[^{}]*\\})?\\s?(?:" + P + "|[a-zθ])|\\\\sqrt\\{[^{}]*\\}|[a-zA-Z]?" + P + "(?:\\^\\{[^{}]*\\})?|(?:\\d+(?:\\.\\d+)?)?[a-zA-Zπθ]?(?:\\^\\{[^{}]*\\})?)";
+  s = s.replace(new RegExp("(" + atom + ")/(" + atom + ")", "g"), (m, a, b) => {
+    if (!a || !b) return m;
+    const bare = x => x.replace(/^\((.*)\)$/, "$1");
+    return "\\frac{" + bare(a) + "}{" + bare(b) + "}";
+  });
+  s = s.replace(/\b(sin|cos|tan|cot|sec|log|ln)(?![a-zA-Z])/g, "\\$1 ").replace(/\bcosec(?![a-zA-Z])/g, "\\csc ");
+  s = s.replace(/(?<![\\a-zA-Z])(alpha|beta|gamma|delta|epsilon|zeta|eta|theta|iota|kappa|lambda|mu|nu|xi|pi|rho|sigma|tau|upsilon|phi|chi|psi|omega)(?![a-zA-Z])/g, "\\$1 ");
+  const sym = {"∑":"\\sum ","Σ":"\\Sigma ","∏":"\\prod ","→":"\\to ","->":"\\to ","∈":"\\in ","∉":"\\notin ","∪":"\\cup ","∩":"\\cap ","⊂":"\\subset ","⊆":"\\subseteq ","∀":"\\forall ","∃":"\\exists ","∂":"\\partial ","∇":"\\nabla ","≈":"\\approx ","≡":"\\equiv ","∝":"\\propto ","∠":"\\angle ","⊥":"\\perp ","∥":"\\parallel ","π":"\\pi ","θ":"\\theta ","<=":"\\le ",">=":"\\ge ","!=":"\\ne ","≤":"\\le ","≥":"\\ge ","≠":"\\ne ","+-":"\\pm ","±":"\\pm ","×":"\\times ","÷":"\\div ","*":"\\times ","°":"^{\\circ}","∞":"\\infty ","∫":"\\int ","%":"\\%"};
+  s = s.replace(/(?<![\\a-zA-Z])lim(?![a-zA-Z])/g, "\\lim ");
+  return s.replace(/->|<=|>=|!=|\+-|[∑Σ∏→∈∉∪∩⊂⊆∀∃∂∇≈≡∝∠⊥∥πθ≤≥≠±×÷*°∞∫%]/g, m => sym[m]);
+}
+function autoMathWrap(text) {
+  // series, products, integrals and limits become one space-free token
+  const tight = x => x.replace(/\s+/g, "");
+  const op = {"Σ":"∑","∑":"∑","sum":"∑","summation":"∑","Π":"∏","∏":"∏","product":"∏","∫":"∫","integral":"∫"};
+  text = text.replace(/^\s*\.\s*/, "")
+    .replace(/(Σ|∑|Π|∏|∫|\b(?:sum|summation|integral|product)\b)\s*(?:\(|\bfrom\s+)\s*([^()]+?)\s+to\s+([^\s(),;]+)\s*\)?/g,
+      (_, o, a, b) => op[o] + "_{" + tight(a) + "}^{" + tight(b) + "}")
+    .replace(/\blim(?:it)?\s*\(?\s*([a-z])\s*(?:->|→|tends to)\s*([^\s(),;]+)\s*\)?/gi, (_, v, a) => "lim_{" + v + "→" + a + "}");
+  const signal = /\b(?:arcsin|arccos|arctan|sinh|cosh|tanh|coth|det|ker|dim|max|min|sup|inf|exp|gcd|arg|deg|limsup|liminf)[\(_]|->|[ℝℤℚℕℂ∅ℵ≅≃∼◁⊕⊗⇒⇔↦∮∬∭¬∧∨∖⊇⊃∘⟨⟩‖⌊⌋⌈⌉αβγδεζηικλμνξρστυφχψωΓΔΘΛΞΦΨΩ∑∏→∈∉∪∩⊂⊆∀∃∂∇≈≡∝∠⊥∥\^=√π θ≤≥≠±×÷∞∫⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ]|<=|>=|!=|sqrt|\b(sin|cos|tan|cot|sec|cosec|log|ln)\b|\b(theta|alpha|beta|pi)\b|^\(?\d*[a-z]?\)?\/\(?\d*[a-z]?\)?$|\)\/|\/\(|^[a-zA-Z]'?\(/;
+  const joiner = /^([+\-−*\/=<>×÷]|<=|>=|!=)$/;
+  const operand = /^(\d+(\.\d+)?[a-z]?|[a-zA-Z]|\(.*\))[.,?]?$/;
+  const t = text.split(/(\s+|[\u0900-\u097F]+)/).filter(Boolean);
+  const isM = t.map(x => /\S/.test(x) && !/https?:|[\u0900-\u097F$]/.test(x) && signal.test(x.replace(/\s|[.,;:?]+$/g, "")));
+  const space = i => /^\s+$/.test(t[i] || "");
+  // pull in operators and operands next to maths, e.g. "x + y = 5"
+  for (let pass = 0; pass < 4; pass++) t.forEach((x, i) => {
+    if (isM[i] || space(i)) return;
+    const near = [i - 2, i + 2].filter(j => isM[j]);
+    if (joiner.test(x) && near.length) isM[i] = true;
+    else if (operand.test(x) && near.some(j => joiner.test(t[j]) || /[=+\-]$/.test(t[j]))) isM[i] = true;
+  });
+  let out = "";
+  for (let i = 0; i < t.length; i++) {
+    if (!isM[i]) { out += t[i]; continue; }
+    let run = t[i];
+    while (space(i + 1) && isM[i + 2] && !/[.,?;:]$/.test(run)) { run += t[i + 1] + t[i + 2]; i += 2; }
+    const tail = (run.match(/[.,;:?]+$/) || [""])[0];
+    out += "$" + toLatexRun(run.slice(0, run.length - tail.length)) + "$" + tail;
+  }
+  return out;
 }
 
 function formatMathHtml(rawText) {
   if (!rawText) return "";
-  const cleaned = cleanPlainMathString(rawText);
-
-  // If already containing $...$ or $$...$$, render those segments cleanly with KaTeX
-  const tokenRegex = /(\$\$[\s\S]*?\$\$|\$[^$\n]+?\$)/g;
-  const parts = cleaned.split(tokenRegex);
-  let html = "";
-
-  for (let i = 0; i < parts.length; i++) {
-    const part = parts[i];
-    if (!part) continue;
-    if (part.startsWith("$$") && part.endsWith("$$")) {
-      html += renderInlineKatexHtml(part.slice(2, -2).trim(), true);
-    } else if (part.startsWith("$") && part.endsWith("$")) {
-      html += renderInlineKatexHtml(part.slice(1, -1).trim(), false);
-    } else {
-      // Plain text segment: tokenize math tokens, escape normal text, render math via KaTeX
-      const placeholders = [];
-      const stash = (renderedHtml) => {
-        const key = `@@MMKATEX${placeholders.length}@@`;
-        placeholders.push(renderedHtml);
-        return key;
-      };
-
-      let work = part
-        .replace(/\b(cos|sin|tan|sec|csc|cot)\^\(([^()]+)\)/g, (_, fn, exp) =>
-          stash(renderInlineKatexHtml(`\${fn}^{${exp}}`, false))
-        )
-        .replace(/π/g, () => stash(renderInlineKatexHtml("\pi", false)))
-        .replace(/\bf[′']/g, () => stash(renderInlineKatexHtml("f'", false)))
-        .replace(/(?:√|sqrt)\(([^()]+)\)/gi, (_, inner) =>
-          stash(renderInlineKatexHtml(`\sqrt{${inner}}`, false))
-        )
-        .replace(/([a-zA-Z0-9\)\]])\^\(([^()]+)\)/g, (_, base, exp) =>
-          stash(renderInlineKatexHtml(`${base}^{${exp}}`, false))
-        )
-        .replace(/([a-zA-Z0-9\)\]])\^([0-9]+)/g, (_, base, exp) =>
-          stash(renderInlineKatexHtml(`${base}^{${exp}}`, false))
-        );
-
-      let safeHtml = escapeHtml(work);
-      placeholders.forEach((rHtml, idx) => {
-        safeHtml = safeHtml.replace(`@@MMKATEX${idx}@@`, rHtml);
-      });
-      html += safeHtml;
-    }
+  const rawStr = String(rawText);
+  if (!katexEnabledForCurrentSession) {
+    return escapeHtml(rawStr);
   }
-  return html;
+  let text = repairBrokenLatex(rawStr.replace(/\\co\s*\$\s*s/g, "\\\\cos"));
+  if (!/\$|\\[a-zA-Z(\[]/.test(text)) text = autoMathWrap(text);
+  return text.split(/(\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)|\$[^$\n]+?\$)/g).map((part, i) => {
+    if (i % 2 === 0) return escapeHtml(part);
+    const display = part.startsWith("$$") || part.startsWith("\\[");
+    const n = part.startsWith("$") && !display ? 1 : 2;
+    return renderKatexExpr(part.slice(n, -n).trim(), display);
+  }).join("");
 }
 
 function autoLatexText(text) {
-  return cleanPlainMathString(text);
+  return String(text || "");
 }
 
 function renderMathSafe(containerEl) {
-  if (!containerEl || typeof renderMathInElement !== "function") return;
-  try {
-    renderMathInElement(containerEl, {
-      delimiters: [
-        { left: "$$", right: "$$", display: true },
-        { left: "$", right: "$", display: false },
-        { left: "\\(", right: "\\)", display: false },
-        { left: "\\[", right: "\\]", display: true }
-      ],
-      ignoredTags: ["script", "noscript", "style", "textarea", "pre", "code"],
-      throwOnError: false
-    });
-  } catch (e) {}
+  // Direct renderKatexExpr handles rendering cleanly on every update
 }
 
 // ============================================================================
@@ -1995,6 +2047,7 @@ async function startUntimedPracticeSession() {
     };
   });
 
+  katexEnabledForCurrentSession = false;
   activePractice = {
     mode: "practice",
     sessionId: `prac_${now}`,
@@ -2112,6 +2165,7 @@ function renderPracticeQuestion() {
 
   const qTextEl = document.getElementById("prac-q-text");
   qTextEl.style.fontSize = `${appState.fontSize || 16}px`;
+  qTextEl.classList.add("mm-math-box");
   qTextEl.innerHTML = getFormattedText(q.text);
 
   const letters = ["A", "B", "C", "D"];
@@ -3152,6 +3206,7 @@ function saveUploadedSet() {
 let activeExam = null;
 let timerInterval = null;
 let lastResultData = null;
+let katexEnabledForCurrentSession = false;
 
 function startExamFromTopic(refIdx) {
   const ex = appState.exams.find(e => e.id === currentExamId);
@@ -3166,6 +3221,7 @@ function startExamFromTopic(refIdx) {
 function launchTimedMockEngine(mockSet) {
   clearInterval(timerInterval);
   clearInterval(practiceTickInterval);
+  katexEnabledForCurrentSession = false;
   activeExam = {
     setId: mockSet.refId || mockSet.id,
     title: mockSet.title,
@@ -3203,6 +3259,26 @@ function launchTimedMockEngine(mockSet) {
   }, 1000);
 }
 
+
+function requestApplyKatexForSection(sectionType) {
+  if (katexEnabledForCurrentSession) {
+    showToast("KaTeX is already active for this section.", "∑");
+    if (sectionType === "practice") renderPracticeQuestion();
+    else renderExamQuestion();
+    return;
+  }
+  const label = sectionType === "practice" ? "this 25-question untimed practice section" : "this mock test section";
+  const ok = window.confirm(`Apply KaTeX math auto-formatting to ${label}?`);
+  if (!ok) {
+    showToast("KaTeX left unchanged for this section.", "ℹ️");
+    return;
+  }
+  katexEnabledForCurrentSession = true;
+  showToast("KaTeX applied to this section!", "∑");
+  if (sectionType === "practice") renderPracticeQuestion();
+  else renderExamQuestion();
+}
+
 function renderExamQuestion() {
   if (!activeExam) return;
   const idx = activeExam.idx;
@@ -3214,6 +3290,7 @@ function renderExamQuestion() {
 
   const qTextEl = document.getElementById("exam-q-text");
   qTextEl.style.fontSize = `${appState.fontSize || 16}px`;
+  qTextEl.classList.add("mm-math-box");
   qTextEl.innerHTML = getFormattedText(q.text);
 
   const letters = ["A", "B", "C", "D"];
