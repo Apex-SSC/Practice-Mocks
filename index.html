@@ -1112,6 +1112,12 @@ function autoLatexText(text) {
     return seg
       .replace(/√\(([^()]+)\)/g, (_, inner) => `$\\sqrt{${inner}}$`)
       .replace(/√(\d+)/g, (_, num) => `$\\sqrt{${num}}$`)
+      .replace(/cos²/g, "$\\cos^2$")
+      .replace(/sin²/g, "$\\sin^2$")
+      .replace(/tan²/g, "$\\tan^2$")
+      .replace(/sec²/g, "$\\sec^2$")
+      .replace(/π/g, "$\\pi$")
+      .replace(/f′/g, "$f'$")
       .replace(/([a-zA-Z0-9\)\]])\^(\{[^}]+\}|[0-9a-zA-Z\-]+)/g, (_, base, exp) => `$${base}^{${exp.replace(/^\{|\}$/g, "")}}$`)
       .replace(/<=/g, "$\\le$")
       .replace(/>=/g, "$\\ge$");
