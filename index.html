@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- VERSION: v2.3 | Date: 2026-12-08 | Features: Untimed 25-Q Practice + Per-Q Timer + KaTeX Auto-LaTeX + Supabase Sync -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -1105,20 +1106,27 @@
 function autoLatexText(text) {
   if (!text) return "";
   let s = String(text);
-  // Normalize common plain-text math notations outside existing $...$ delimiters
+  // Strip any stray $ signs that were injected mid-identifier by an older pass
+  s = s.replace(/([a-zA-Z0-9])\$([a-zA-Z0-9])/g, "$1$2");
+
   const segments = s.split(/(\$\$[\s\S]*?\$\$|\$[^$\n]+?\$)/g);
   return segments.map((seg, idx) => {
-    if (idx % 2 === 1) return seg; // already wrapped in $...$ or $$...$$
+    if (idx % 2 === 1) return seg;
     return seg
       .replace(/√\(([^()]+)\)/g, (_, inner) => `$\\sqrt{${inner}}$`)
       .replace(/√(\d+)/g, (_, num) => `$\\sqrt{${num}}$`)
-      .replace(/cos²/g, "$\\cos^2$")
-      .replace(/sin²/g, "$\\sin^2$")
-      .replace(/tan²/g, "$\\tan^2$")
-      .replace(/sec²/g, "$\\sec^2$")
+      .replace(/\b(cos|sin|tan|sec|csc|cot)([²³]|\^2|\^3)/g, (_, fn, sup) => {
+        const power = (sup === "²" || sup === "^2") ? "2" : "3";
+        return `$\\${fn}^{${power}}$`;
+      })
+      .replace(/\b(cos|sin|tan|sec|csc|cot)\b/g, (_, fn) => `$\\${fn}$`)
       .replace(/π/g, "$\\pi$")
-      .replace(/f′/g, "$f'$")
-      .replace(/([a-zA-Z0-9\)\]])\^(\{[^}]+\}|[0-9a-zA-Z\-]+)/g, (_, base, exp) => `$${base}^{${exp.replace(/^\{|\}$/g, "")}}$`)
+      .replace(/f[′']/g, "$f'$")
+      .replace(/([a-zA-Z0-9\)\]])\^(\{[^}]+\}|[0-9a-zA-Z\-]+)/g, (_, base, exp) => {
+        const cleanExp = exp.replace(/^\{|\}$/g, "");
+        if (/^(cos|sin|tan|sec|csc|cot)$/i.test(base)) return base;
+        return `$${base}^{${cleanExp}}$`;
+      })
       .replace(/<=/g, "$\\le$")
       .replace(/>=/g, "$\\ge$");
   }).join("");
