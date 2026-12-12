@@ -85,6 +85,29 @@
   </div>
 </div>
 
+<!-- ==================== STUDENT PASSWORD RECOVERY ==================== -->
+<div id="student-recovery-screen" class="hidden min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-950 via-teal-950 to-slate-900 p-4">
+  <div class="w-full max-w-md bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-3xl p-7 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-5">
+    <div>
+      <div class="text-base font-extrabold">Set a New MockMint Password</div>
+      <p class="text-xs text-slate-500 mt-1">Your recovery link has been verified. Choose a new password to continue.</p>
+    </div>
+    <form id="student-recovery-form" onsubmit="handleStudentPasswordReset(event)" class="space-y-3.5">
+      <div>
+        <label for="stu-new-password" class="block text-xs font-bold mb-1">New Password</label>
+        <input id="stu-new-password" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+      </div>
+      <div>
+        <label for="stu-confirm-password" class="block text-xs font-bold mb-1">Confirm New Password</label>
+        <input id="stu-confirm-password" type="password" autocomplete="new-password" minlength="8" required placeholder="Enter the new password again" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+      </div>
+      <button type="submit" id="btn-stu-reset-password" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold">Update Password</button>
+    </form>
+    <div id="student-recovery-status" role="status" aria-live="polite" class="text-xs font-semibold min-h-[1.25rem] whitespace-pre-wrap"></div>
+    <button type="button" onclick="returnToStudentLogin()" class="text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:underline">Back to Student Sign In</button>
+  </div>
+</div>
+
 <!-- ==================== AUTHENTICATED STUDENT WORKSPACE SHELL ==================== -->
 <div id="student-shell" class="hidden min-h-screen flex">
   <!-- Collapsible Sidebar -->
@@ -455,12 +478,65 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_4e-HHb_3M3iBERWuzwRxDg_Agoeb19u
 
 const sbStudent = window.supabase
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-      auth: { persistSession: true, autoRefreshToken: true, storage: window.sessionStorage, storageKey: "mockmint-test-student-auth", detectSessionInUrl: false }
+      auth: { persistSession: true, autoRefreshToken: true, storage: window.sessionStorage, storageKey: "mockmint-test-student-auth", detectSessionInUrl: true }
     })
   : null;
 
 let stuSessionActive = false;
+let stuRecoveryMode = false;
 let stuSessionEpoch = 0;
+
+function showStudentRecoveryScreen(message = "") {
+  stuRecoveryMode = true;
+  document.getElementById("student-auth-screen")?.classList.add("hidden");
+  document.getElementById("student-shell")?.classList.add("hidden");
+  document.getElementById("student-recovery-screen")?.classList.remove("hidden");
+  const status = document.getElementById("student-recovery-status");
+  if (status && message) status.textContent = message;
+}
+
+function returnToStudentLogin(message = "") {
+  stuRecoveryMode = false;
+  document.getElementById("student-recovery-screen")?.classList.add("hidden");
+  document.getElementById("student-shell")?.classList.add("hidden");
+  document.getElementById("student-auth-screen")?.classList.remove("hidden");
+  const form = document.getElementById("student-recovery-form");
+  form?.reset();
+  const status = document.getElementById("student-recovery-status");
+  if (status) status.textContent = "";
+  if (message) setStuAuthMsg(message);
+}
+
+async function handleStudentPasswordReset(ev) {
+  ev.preventDefault();
+  if (!sbStudent || !stuRecoveryMode) return;
+  const password = document.getElementById("stu-new-password").value;
+  const confirmPassword = document.getElementById("stu-confirm-password").value;
+  const status = document.getElementById("student-recovery-status");
+  const button = document.getElementById("btn-stu-reset-password");
+  if (password.length < 8) { status.textContent = "Use at least 8 characters."; return; }
+  if (password !== confirmPassword) { status.textContent = "The passwords do not match."; return; }
+  button.disabled = true;
+  status.textContent = "Updating password…";
+  try {
+    const result = await sbStudent.auth.updateUser({ password });
+    if (result.error) throw result.error;
+    try { await sbStudent.auth.signOut({ scope: "local" }); } catch (_) {}
+    returnToStudentLogin("Password updated successfully. Sign in with your new password.");
+  } catch (error) {
+    status.textContent = error?.message || "Unable to update password. Request a fresh recovery link and try again.";
+  } finally {
+    button.disabled = false;
+    document.getElementById("stu-new-password").value = "";
+    document.getElementById("stu-confirm-password").value = "";
+  }
+}
+
+if (sbStudent) {
+  sbStudent.auth.onAuthStateChange((event) => {
+    if (event === "PASSWORD_RECOVERY") showStudentRecoveryScreen();
+  });
+}
 let stuAuthBusy = false;
 let stuLang = "en";
 let stuFontScale = 0;
@@ -1816,6 +1892,9 @@ function launchTargetedPracticeFromWeakness(topic, typeId = null) {
 window.addEventListener('load', async () => {
  if (!sbStudent) return;
  try {
+  const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  if (hashParams.get("type") === "recovery") showStudentRecoveryScreen();
+  if (stuRecoveryMode) return;
   const session=unwrapRpc(await sbStudent.auth.getSession())?.session;if(!session)return;
   const user=unwrapRpc(await sbStudent.auth.getUser())?.user;if(!user?.id)throw Error('Authentication required');
   stuSessionActive=true;
