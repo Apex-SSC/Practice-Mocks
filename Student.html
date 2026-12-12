@@ -1,0 +1,1843 @@
+<!DOCTYPE html>
+<!-- MockMint Student Studio · Phases 4–5 Unified Platform Build (Authoritative DB Contract: PostgreSQL 17.12 / Mock-Mint-Prod) -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MockMint Student Studio · Fresh Mocks &amp; Untimed Topic Practice</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['Inter', 'system-ui', 'sans-serif'],
+          mono: ['JetBrains Mono', 'monospace'],
+        }
+      }
+    }
+  };
+</script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: 'Inter', system-ui, sans-serif; }
+  .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+  .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+  .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
+  .mm-math-box { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+  @media (max-width: 900px) {
+    aside#student-sidebar.collapsed-mobile { transform: translateX(-100%); }
+    aside#student-sidebar { transform: translateX(0); transition: transform 0.2s ease; }
+  }
+</style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col">
+
+<!-- ==================== STUDENT AUTH & BETA ENROLLMENT GATE ==================== -->
+<div id="student-auth-screen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-950 via-teal-950 to-slate-900 p-4">
+  <div class="w-full max-w-md bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-3xl p-7 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-5">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <span class="px-2.5 py-1 rounded-xl bg-emerald-400 text-slate-950 font-extrabold text-xs tracking-wider shadow">MINT</span>
+        <div>
+          <div class="text-base font-extrabold leading-tight">MockMint Student Studio</div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">Fresh Mocks &amp; Untimed Topic Practice</div>
+        </div>
+      </div>
+      <button type="button" onclick="toggleTheme()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold" aria-label="Toggle theme">◐</button>
+    </div>
+
+    <div class="p-3.5 rounded-2xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 text-xs text-teal-950 dark:text-teal-200 space-y-1">
+      <div class="font-extrabold">Private Beta Student Access</div>
+      <div>Public self-signup is disabled in private beta. Sign in with your invited student account; server RPCs enforce timing, scoring, subscriptions, and row-level isolation.</div>
+    </div>
+
+    <form id="student-login-form" onsubmit="handleStudentSignIn(event)" class="space-y-3.5">
+      <div>
+        <label for="stu-email" class="block text-xs font-bold mb-1">Student Email</label>
+        <input id="stu-email" name="email" type="email" autocomplete="username" required placeholder="student@example.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+      </div>
+      <div>
+        <label for="stu-password" class="block text-xs font-bold mb-1">Password</label>
+        <input id="stu-password" name="password" type="password" autocomplete="current-password" required placeholder="Enter password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+      </div>
+      <div>
+        <label for="stu-display-name" class="block text-xs font-bold mb-1">Display Name (for Enrollment Sync)</label>
+        <input id="stu-display-name" type="text" placeholder="Optional display name" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
+      </div>
+      <button type="submit" id="btn-stu-signin" class="w-full py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-extrabold shadow transition">
+        Sign In to Student Studio →
+      </button>
+    </form>
+
+    <div id="student-auth-status" role="status" aria-live="polite" class="text-xs font-semibold text-rose-600 dark:text-rose-400 min-h-[1.25rem] whitespace-pre-wrap"></div>
+
+    <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
+      <a href="Owner.html" class="font-bold text-emerald-700 dark:text-emerald-400 hover:underline">Owner Studio →</a>
+      <span class="text-slate-400">Private Beta • Server-Timed</span>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== AUTHENTICATED STUDENT WORKSPACE SHELL ==================== -->
+<div id="student-shell" class="hidden min-h-screen flex">
+  <!-- Collapsible Sidebar -->
+  <aside id="student-sidebar" class="collapsed-mobile fixed lg:static inset-y-0 left-0 z-40 w-64 shrink-0 bg-slate-950 text-slate-200 flex flex-col border-r border-slate-800">
+    <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <span class="px-2.5 py-1 rounded-xl bg-emerald-400 text-slate-950 font-extrabold text-xs tracking-wider">MINT</span>
+        <div>
+          <div class="text-sm font-extrabold text-white leading-tight">MockMint</div>
+          <div class="text-[10px] text-emerald-300 font-semibold">Fresh Mocks &amp; Untimed Topic Practice</div>
+        </div>
+      </div>
+      <button type="button" onclick="toggleSidebar()" class="lg:hidden text-slate-400 hover:text-white text-sm font-bold" aria-label="Close navigation">✕</button>
+    </div>
+
+    <div class="p-3 space-y-1 flex-1 overflow-y-auto custom-scroll text-xs font-semibold">
+      <div class="px-3 pt-2 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Test &amp; Practice</div>
+      <button type="button" data-nav="dashboard" onclick="selectStudentSection('dashboard')" class="stu-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left hover:bg-slate-800/80 transition">
+        <span>📊</span><span>Dashboard &amp; Daily Goals</span>
+      </button>
+      <button type="button" data-nav="mocks" onclick="selectStudentSection('mocks')" class="stu-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left hover:bg-slate-800/80 transition">
+        <span>📝</span><span>Mock Tests (CBT)</span>
+      </button>
+      <button type="button" data-nav="practice" onclick="selectStudentSection('practice')" class="stu-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left hover:bg-slate-800/80 transition">
+        <span>🎯</span><span>Practice &amp; Mastery (25Q)</span>
+      </button>
+
+      <div class="px-3 pt-4 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Review &amp; Progress</div>
+      <button type="button" data-nav="history" onclick="selectStudentSection('history')" class="stu-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left hover:bg-slate-800/80 transition">
+        <span>📈</span><span>Mock &amp; Practice History</span>
+      </button>
+      <button type="button" data-nav="notebook" onclick="selectStudentSection('notebook')" class="stu-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left hover:bg-slate-800/80 transition">
+        <span>📓</span><span>Mistakes, Slow &amp; Flashcards</span>
+      </button>
+      <button type="button" data-nav="plans" onclick="selectStudentSection('plans')" class="stu-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left hover:bg-slate-800/80 transition">
+        <span>🎟️</span><span>Plans, Coupons &amp; Support</span>
+      </button>
+    </div>
+
+    <div class="p-3 border-t border-slate-800 space-y-2 text-xs">
+      <button type="button" onclick="signOutStudentSession('Signed out.')" class="w-full py-2 px-3 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 text-rose-200 font-bold text-left">
+        ↪ Sign Out
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content Area -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <!-- Top Bar -->
+    <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <button type="button" onclick="toggleSidebar()" class="lg:hidden px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold" aria-label="Toggle navigation">☰</button>
+        <div>
+          <h1 id="stu-top-title" class="text-sm sm:text-base font-extrabold">Dashboard &amp; Daily Goals</h1>
+          <p id="stu-session-meta" class="text-[11px] text-slate-500 dark:text-slate-400">Student Session Active</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 flex-wrap text-xs">
+        <span id="stu-live-status" role="status" aria-live="polite" class="font-semibold text-teal-800 dark:text-teal-300 px-2.5 py-1 rounded-lg bg-teal-50 dark:bg-teal-950/50">Ready</span>
+        <select id="stu-lang-select" onchange="setStudentLanguage(this.value)" class="px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold">
+          <option value="en">English</option>
+          <option value="hi">हिन्दी (Hindi)</option>
+          <option value="both">Bilingual (EN + HI)</option>
+        </select>
+        <button type="button" onclick="adjustStudentFont(-1)" class="px-2 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 font-bold" aria-label="Decrease font size">A-</button>
+        <button type="button" onclick="adjustStudentFont(1)" class="px-2 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 font-bold" aria-label="Increase font size">A+</button>
+        <button type="button" onclick="toggleTheme()" class="px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 font-bold" aria-label="Toggle theme">◐</button>
+      </div>
+    </header>
+
+    <main id="stu-main-container" class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6">
+
+      <!-- ==================== 1. PERSONALIZED DASHBOARD & DAILY GOALS ==================== -->
+      <section id="sec-dashboard" class="stu-section space-y-6">
+        <div id="stu-resume-banner" class="hidden p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div>
+            <div class="font-extrabold text-amber-900 dark:text-amber-200">In-Progress Mock Session Detected</div>
+            <div id="stu-resume-desc" class="text-amber-800 dark:text-amber-300 mt-0.5"></div>
+          </div>
+          <button type="button" onclick="resumeActiveMockAttempt()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold">Resume Mock →</button>
+        </div>
+
+        <div id="stu-kpi-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-extrabold">Daily Mission &amp; Topic Mastery</h2>
+              <button type="button" onclick="launchQuickPracticeMode('daily_mission')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Start 25Q Daily Mission</button>
+            </div>
+            <div id="release-daily" aria-live="polite"></div><div id="release-trends"></div><div id="release-mastery"></div><div id="stu-weakness-bars" class="space-y-2.5 text-xs"></div>
+          </div>
+
+          <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3">
+            <h2 class="text-sm font-extrabold">Quick Practice Modes</h2>
+            <p class="text-[11px] text-slate-500">All practice sessions serve 25 questions from published content with automatic difficulty progression.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <button type="button" onclick="launchQuickPracticeMode('mistake_revision')" class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-left font-bold">❌ Unique Mistake Notebook</button>
+              <button type="button" onclick="launchQuickPracticeMode('slow_question_revision')" class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-left font-bold">🐢 Slow Questions Drill</button>
+              <button type="button" onclick="launchQuickPracticeMode('spaced_revision')" class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-left font-bold">🔁 Spaced Revision</button>
+              <button type="button" onclick="launchQuickPracticeMode('similar_questions')" class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-left font-bold">🧩 Similar / Numerical Drill</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 2. MOCK TESTS LIBRARY & CBT ENGINE ==================== -->
+      <section id="sec-mocks" class="stu-section hidden space-y-5">
+        <div id="mock-catalog-view" class="space-y-4">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-sm font-extrabold">Published Mock Tests</h2>
+              <p class="text-xs text-slate-500">Answer keys and explanations remain strictly locked until server-verified submission.</p>
+            </div>
+            <div class="flex flex-wrap gap-2 text-xs">
+              <select id="mock-exam-filter" onchange="renderMockCatalog()" class="px-2.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold"><option value="all">All Exams</option></select>
+              <select id="mock-year-filter" onchange="renderMockCatalog()" class="px-2.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold"><option value="all">All Years</option></select>
+              <select id="mock-access-filter" onchange="renderMockCatalog()" class="px-2.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold"><option value="all">All Access</option><option value="free">Free</option><option value="premium">Premium</option></select>
+              <input type="search" id="mock-search-box" oninput="renderMockCatalog()" placeholder="Search title / shift..." class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 w-48">
+            </div>
+          </div>
+          <div id="stu-mock-catalog-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+
+        <!-- Active Timed CBT Runner -->
+        <div id="cbt-runner-view" class="hidden space-y-4">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 sticky top-16 z-20">
+            <div>
+              <div id="cbt-mock-title" class="text-sm font-extrabold"></div>
+              <div id="cbt-q-counter" class="text-xs text-slate-500 font-mono"></div>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="cbt-timer-badge" class="px-3 py-1.5 rounded-xl bg-slate-900 text-emerald-300 font-mono font-extrabold text-sm">--:--</span>
+              <button type="button" onclick="toggleRoughPad()" class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold">Rough Pad</button>
+              <button type="button" onclick="confirmExitOrSubmitMock(false)" class="px-3 py-1.5 rounded-xl border border-amber-300 text-amber-800 dark:text-amber-300 text-xs font-bold">Save &amp; Exit</button><button type="button" onclick="confirmExitOrSubmitMock(false, 'practice')" class="px-3 py-1.5 border rounded-xl">Save &amp; Switch to Practice</button>
+              <button type="button" onclick="confirmExitOrSubmitMock(true)" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">Submit Mock</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-4">
+              <div id="cbt-question-body" class="space-y-4"></div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200 dark:border-slate-800 text-xs">
+                <div class="flex gap-2">
+                  <button type="button" onclick="clearCbtResponse()" class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 font-bold">Clear Response</button>
+                  <button type="button" onclick="toggleCbtMarkReview()" class="px-3 py-1.5 rounded-xl bg-purple-600 text-white font-bold">Mark for Review</button>
+                  <button type="button" onclick="alert('Report questions from the submitted mock solutions.')" class="px-3 py-1.5 rounded-xl border border-rose-300 text-rose-700 dark:text-rose-300 font-bold">🚩 Report Question</button>
+                </div>
+                <div class="flex gap-2">
+                  <button type="button" onclick="stepCbtQuestion(-1)" class="px-3.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 font-bold">← Prev</button>
+                  <button type="button" onclick="stepCbtQuestion(1)" class="px-3.5 py-1.5 rounded-xl bg-blue-600 text-white font-bold">Next →</button>
+                </div>
+              </div>
+
+              <div id="cbt-rough-pad" class="hidden p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2">
+                <div class="flex justify-between items-center text-xs font-bold">
+                  <span>Scratch / Rough Notes</span>
+                  <button type="button" onclick="document.getElementById('cbt-rough-text').value=''" class="text-rose-600">Clear</button>
+                </div>
+                <textarea id="cbt-rough-text" rows="3" placeholder="Jot calculations here..." class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono"></textarea>
+              </div>
+            </div>
+
+            <div class="lg:col-span-4 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Question Palette</h3>
+              <div id="cbt-palette-grid" class="grid grid-cols-5 gap-2"></div>
+              <div class="pt-2 text-[11px] space-y-1 text-slate-500">
+                <div>• <span class="font-bold text-emerald-700">Green</span>: Answered</div>
+                <div>• <span class="font-bold text-purple-700">Purple</span>: Marked for Review</div>
+                <div>• <span class="font-bold text-slate-700">Slate</span>: Not Answered / Visited</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Post-Submission Detailed Result & Analytics -->
+        <div id="cbt-result-view" class="hidden space-y-4">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-base font-extrabold">Mock Evaluation &amp; Solution Review</h2>
+              <button type="button" onclick="backToMockCatalog()" class="px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-bold">← Back to Mocks</button>
+            </div>
+            <div id="cbt-result-summary" class="grid grid-cols-2 sm:grid-cols-5 gap-3"></div>
+            <div id="cbt-result-breakdown" class="space-y-3 text-xs"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 3. PRACTICE & MASTERY (25Q UNTIMED & TIMED) ==================== -->
+      <section id="sec-practice" class="stu-section hidden space-y-5">
+        <div id="practice-setup-card" class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-4">
+          <div>
+            <h2 class="text-sm font-extrabold">Topic Practice &amp; Mastery Sessions (Timed or Untimed)</h2>
+            <p class="text-xs text-slate-500">Immediate feedback, worked solutions, optional mistake tags (silly, concept, calculation, misread, time, guess), and automatic easy → medium → hard progression.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+            <div>
+              <label class="block font-bold mb-1">Practice Mode</label>
+              <select id="prac-mode-select" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold">
+                <option value="type_wise">Type-Wise Practice</option>
+                <option value="topic_wise">Topic-Wise Practice</option>
+                <option value="custom">Mixed All-Topics Practice</option>
+                <option value="daily_mission">Daily Mission</option>
+                <option value="mistake_revision">Unique Mistake Notebook</option>
+                <option value="slow_question_revision">Slow Questions Revision</option>
+                <option value="spaced_revision">Spaced Revision</option>
+                <option value="similar_questions">Similar / Fresh Questions</option>
+                <option value="bookmarked">Bookmarked Questions</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold mb-1">Topic Filter (Optional)</label>
+              <select id="prac-topic-select" onchange="loadPracticeTypes()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                <option value="">All Available Topics</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold mb-1">Question Type (for type-wise practice)</label>
+              <select id="prac-type-select" class="w-full px-3 py-2 rounded-xl border bg-white dark:bg-slate-800"><option value="">Select type</option></select>
+              <label class="block font-bold mb-1" for="prac-difficulty-select">Difficulty (optional)</label>
+              <select id="prac-difficulty-select" class="w-full px-3 py-2 rounded-xl border bg-white dark:bg-slate-800"><option value="">Adaptive / All</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select>
+              <label class="block font-bold mb-1">Length &amp; Timing</label>
+              <select id="prac-format-select" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold">
+                <option value="untimed_25">Untimed • 25 Questions</option>
+                <option value="timed_25">Timed (20 min) • 25 Questions</option>
+                <option value="timed_50">Timed (40 min) • 50 Questions</option>
+              </select>
+            </div>
+            <div class="flex items-end">
+              <button type="button" onclick="startPracticeSessionFromUi()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold">Start Practice Session →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Practice Runner -->
+        <div id="practice-runner-card" class="hidden bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3 text-xs">
+            <div>
+              <span id="prac-session-badge" class="font-extrabold text-sm"></span>
+              <span id="prac-progress-text" class="ml-2 font-mono text-slate-500"></span>
+              <span id="prac-timer-badge" class="hidden ml-2 px-2.5 py-0.5 rounded-lg bg-slate-900 text-emerald-300 font-mono font-bold"></span>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" id="prac-bookmark-btn" onclick="togglePracticeBookmark()" class="px-3 py-1.5 rounded-xl border border-amber-300 text-amber-800 dark:text-amber-300 font-bold">★ Bookmark</button>
+              <button type="button" onclick="openReportModalForCurrent('practice')" class="px-3 py-1.5 rounded-xl border border-rose-300 text-rose-700 dark:text-rose-300 font-bold">🚩 Report</button>
+              <button type="button" onclick="confirmFinishPractice()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 text-white font-bold">Finish Session</button><button type="button" onclick="saveAndExitPractice()" class="px-3 py-1.5 border rounded-xl">Save &amp; Exit</button><button type="button" onclick="switchPracticeToMocks()" class="px-3 py-1.5 border rounded-xl">Save &amp; Switch to Mocks</button>
+            </div>
+          </div>
+
+          <div id="prac-question-area" class="space-y-4"></div>
+
+          <div id="prac-feedback-box" class="hidden p-4 rounded-2xl border space-y-3 text-xs"></div>
+
+          <div class="flex justify-between pt-2 text-xs">
+            <button type="button" onclick="stepPracticeIndex(-1)" class="px-3.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 font-bold">← Previous</button>
+            <button type="button" onclick="stepPracticeIndex(1)" class="px-4 py-1.5 rounded-xl bg-blue-600 text-white font-bold">Next Question →</button>
+          </div>
+        </div>
+
+        <div id="practice-summary-card" class="hidden bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3 text-xs"></div>
+      </section>
+
+      <!-- ==================== 4. MOCK & PRACTICE HISTORY ==================== -->
+      <section id="sec-history" class="stu-section hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3">
+            <h2 class="text-sm font-extrabold">Mock Test Attempt History</h2>
+            <div id="stu-mock-history-list" class="space-y-2 text-xs"></div>
+            <div id="stu-history-solutions" class="hidden space-y-3 text-xs"></div>
+          </div>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3">
+            <h2 class="text-sm font-extrabold">Practice Session History</h2>
+            <div id="stu-practice-history-list" class="space-y-2 text-xs"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 5. MISTAKE NOTEBOOK, SLOW QUESTIONS, NUMERICAL VARIATIONS & FLASHCARDS ==================== -->
+      <section id="sec-notebook" class="stu-section hidden space-y-5">
+        <div class="grid md:grid-cols-2 gap-4">
+          <div class="border rounded-xl p-4"><h2 class="font-bold">Mistake Notebook</h2><button class="underline" onclick="launchQuickPracticeMode('mistake_revision')">Start revision</button><button class="border rounded px-2 py-1 m-1" onclick="launchQuickPracticeMode('mistake_revision','easy')">Easy · up to 25</button><button class="border rounded px-2 py-1 m-1" onclick="launchQuickPracticeMode('mistake_revision','medium')">Medium · up to 25</button><button class="border rounded px-2 py-1 m-1" onclick="launchQuickPracticeMode('mistake_revision','hard')">Hard · up to 25</button><div id="mistake-list" class="space-y-2 text-xs"></div></div>
+          <div class="border rounded-xl p-4"><h2 class="font-bold">Slow Questions</h2><button class="underline" onclick="launchQuickPracticeMode('slow_question_revision')">Start revision</button><div id="slow-list" class="space-y-2 text-xs"></div></div>
+        </div><button class="underline text-xs" onclick="loadRevisionLists()">Refresh lists</button>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-extrabold">Interactive Concept Flashcards &amp; Numerical Variations</h2>
+              <p class="text-xs text-slate-500">Flip flashcards for formulas/concepts and generate fresh numerical parameter variations with verified math.</p>
+            </div>
+            <div class="flex gap-2 text-xs">
+              <button type="button" onclick="cycleFlashcard(-1)" class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 font-bold">← Card</button>
+              <button type="button" onclick="cycleFlashcard(1)" class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 font-bold">Card →</button>
+            </div>
+          </div>
+
+          <div id="flashcard-stage" onclick="flipCurrentFlashcard()" class="cursor-pointer p-6 rounded-2xl bg-gradient-to-br from-teal-900 to-slate-900 text-white min-h-[150px] flex flex-col justify-between shadow">
+            <div class="flex justify-between text-[11px] uppercase tracking-wider text-emerald-300 font-bold">
+              <span id="fc-topic-label">Topic</span>
+              <span id="fc-side-label">Front • Tap to Flip</span>
+            </div>
+            <div id="fc-body-text" class="mm-math-box text-base font-bold my-3"></div>
+            <div id="fc-sub-text" class="text-xs text-slate-300"></div>
+          </div>
+
+          <div class="pt-2 space-y-2 text-xs">
+            <div class="font-extrabold">Numerical Variation Generator (Client-Verified Math)</div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="generateNumericalVariation('algebra_sq')" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white font-bold">New $x + 1/x = k \Rightarrow x^2 + 1/x^2$ Drill</button>
+              <button type="button" onclick="generateNumericalVariation('pct_net')" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white font-bold">New Successive % Change Drill</button>
+            </div>
+            <div id="num-variation-box" class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-1"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 6. PLANS, COUPONS & SUPPORT ==================== -->
+      <section id="sec-plans" class="stu-section hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 text-xs">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3">
+            <h2 class="text-sm font-extrabold">Redeem Coupon / Check Plan</h2>
+            <form onsubmit="handleRedeemCoupon(event)" class="space-y-2.5">
+              <input id="stu-coupon-code" required placeholder="Enter coupon code" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 uppercase">
+              <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold">Apply Coupon</button>
+            </form>
+            <div id="stu-coupon-result" class="text-sm whitespace-pre-wrap" role="status"></div><div id="my-subscriptions" class="space-y-2"></div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3">
+            <h2 class="text-sm font-extrabold">Submit Support Ticket</h2>
+            <form onsubmit="handleCreateTicket(event)" class="space-y-2.5">
+              <input id="stu-tkt-subject" required placeholder="Subject" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+              <textarea id="stu-tkt-msg" rows="3" required placeholder="Describe your issue..." class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 text-white font-bold">Send Ticket</button>
+            </form>
+            <div id="stu-tkt-status" class="font-semibold text-emerald-700"></div><div id="my-tickets" class="space-y-2"></div><div id="my-reports" class="space-y-2"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- ==================== QUESTION REPORT MODAL ==================== -->
+<div id="stu-report-modal" class="fixed inset-0 z-50 hidden bg-slate-950/70 items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-5 border border-slate-200 dark:border-slate-800 space-y-3 text-xs">
+    <h3 class="text-sm font-extrabold">Report Question Issue</h3>
+    <select id="stu-rep-reason" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold">
+      <option value="wrong_answer">Incorrect Answer Key</option>
+      <option value="translation_issue">Hindi / English Translation Issue</option>
+      <option value="latex_or_typo">LaTeX / Formatting / Typo</option>
+      <option value="unclear_solution">Unclear Explanation</option>
+    </select>
+    <textarea id="stu-rep-notes" rows="3" placeholder="Optional details..." class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea>
+    <div class="flex justify-end gap-2">
+      <button type="button" onclick="closeReportModal()" class="px-3.5 py-1.5 rounded-xl border border-slate-300 font-bold">Cancel</button>
+      <button type="button" onclick="submitStudentQuestionReport()" class="px-4 py-1.5 rounded-xl bg-rose-600 text-white font-bold">Submit Report</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = "https://tcjloughtxmogxcpqdqw.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_4e-HHb_3M3iBERWuzwRxDg_Agoeb19u";
+
+const sbStudent = window.supabase
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true, storage: window.sessionStorage, storageKey: "mockmint-test-student-auth", detectSessionInUrl: false }
+    })
+  : null;
+
+let stuSessionActive = false;
+let stuSessionEpoch = 0;
+let stuAuthBusy = false;
+let stuLang = "en";
+let stuFontScale = 0;
+let catalogMocks = [];
+let catalogHistory = [];
+function mockAttemptState(rows,id){const matches=rows.filter(a=>a.mock_id===id);return matches.find(a=>["in_progress","paused"].includes(a.status)) || matches.find(a=>a.status==="submitted") || null;}
+let cbtLoadToken = 0, cbtLoadPending = false;
+let activeCbt = null; // { attemptId, mockId, title, questions, index, responses, remainingSec, intervalId, qStartMs }
+let practiceLoadToken = 0;
+let practiceLoadPending = false;
+let activePractice = null; // { sessionId, mode, topic, questions, index, answeredMap, qStartMs }
+let pendingReportContext = null;
+let reportSubmitting = false;
+let fcIndex = 0;
+let fcFlipped = false;
+
+const CONCEPT_FLASHCARDS = [
+  { topic: "Algebra • Identities", front: "If $x + \\frac{1}{x} = k$, then $x^2 + \\frac{1}{x^2} = ?$ and $x^3 + \\frac{1}{x^3} = ?$", back: "$x^2 + \\frac{1}{x^2} = k^2 - 2$ and $x^3 + \\frac{1}{x^3} = k^3 - 3k$" },
+  { topic: "Percentage • Successive Change", front: "Net percentage change after $+a\\%$ followed by $+b\\%$?", back: "$a + b + \\frac{ab}{100}\\%$" },
+  { topic: "Geometry • Right Triangle", front: "Circumradius $R$ and Inradius $r$ of a right triangle with legs $a, b$ and hypotenuse $c$?", back: "$R = \\frac{c}{2}$ and $r = \\frac{a + b - c}{2}$" }
+];
+
+const FRIENDLY_LABELS = {
+  custom: "Custom Practice",
+  daily_mission: "Daily Mission",
+  topic_wise: "Topic-Wise Practice",
+  type_wise: "Type-Wise Practice",
+  mistake_revision: "Mistake Notebook Revision",
+  slow_question_revision: "Slow Questions Revision",
+  spaced_revision: "Spaced Revision",
+  similar_questions: "Similar Questions Drill",
+  bookmarked: "Bookmarked Questions",
+  in_progress: "In Progress",
+  paused: "Paused",
+  completed: "Completed",
+  submitted: "Completed"
+};
+function friendlyLabel(v) {
+  const k = String(v || "").trim().toLowerCase();
+  return FRIENDLY_LABELS[k] || String(v || "").replaceAll("_", " ").replace(/\b[a-z]/g, c => c.toUpperCase());
+}
+function esc(v) {
+  return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function setStuAuthMsg(msg) {
+  const el = document.getElementById("student-auth-status");
+  if (el) el.textContent = msg || "";
+}
+
+function setStuStatus(msg) {
+  const el = document.getElementById("stu-live-status");
+  if (el) el.textContent = msg || "Ready";
+}
+
+function toggleTheme() {
+  const isDark = document.documentElement.classList.toggle("dark");
+  try {
+    if (window.localStorage) { localStorage.setItem("mockmint_stu_theme_v14", isDark ? "dark" : "light"); }
+  } catch (_) {}
+}
+
+function toggleSidebar() {
+  document.getElementById("student-sidebar")?.classList.toggle("collapsed-mobile");
+}
+
+function setStudentLanguage(val) {
+  stuLang = val || "en";
+  if (activeCbt) renderCbtQuestion();
+  if (activePractice) renderPracticeQuestion();
+}
+
+function adjustStudentFont(delta) {
+  stuFontScale = Math.max(-2, Math.min(4, stuFontScale + delta));
+  const main = document.getElementById("stu-main-container");
+  if (main) main.style.fontSize = `${16 + stuFontScale * 2}px`;
+}
+
+function renderMathInContainer(el) {
+  if (!el) return;
+  if (typeof window.renderMathInElement === "function") {
+    try {
+      window.renderMathInElement(el, {
+        delimiters: [
+          { left: "$$", right: "$$", display: true },
+          { left: "$", right: "$", display: false },
+          { left: "\\(", right: "\\)", display: false },
+          { left: "\\[", right: "\\]", display: true }
+        ],
+        throwOnError: false
+      });
+    } catch (_) {}
+  }
+}
+
+function formatBilingualText(obj, fallback = "") {
+  if (!obj) return esc(fallback);
+  if (typeof obj === "string") return esc(obj);
+  const en = obj.en || "";
+  const hi = obj.hi || "";
+  if (stuLang === "hi" && hi) return esc(hi);
+  if (stuLang === "both" && hi && hi !== en) return `${esc(en)}<br><span class="text-slate-600 dark:text-slate-300">${esc(hi)}</span>`;
+  return esc(en || hi || fallback);
+}
+
+function getOptionsForLang(content) {
+  const enOpts = Array.isArray(content?.options) ? content.options : ["", "", "", ""];
+  const hiOpts = Array.isArray(content?.options_hi) ? content.options_hi : [];
+  return ["A", "B", "C", "D"].map((letter, idx) => {
+    const en = enOpts[idx] ?? "";
+    const hi = hiOpts[idx] ?? "";
+    let label = esc(en);
+    if (stuLang === "hi" && hi) label = esc(hi);
+    else if (stuLang === "both" && hi && hi !== en) label = `${esc(en)} <span class="text-slate-500">/ ${esc(hi)}</span>`;
+    return { letter, label };
+  });
+}
+
+function safeRpcMessage(error) {
+  const message = String(error?.message || '');
+  const allowed = /^(Owner MFA required|Active employee with MFA required|Submitted attempt required|Active taxonomy path required|Source verification required for approval|Subscription already active|Invalid credentials)$/i;
+  if (allowed.test(message)) return message;
+  if (error?.code === 'P0002') return 'Requested item is unavailable or access is restricted.';
+  if (error?.code === '42501') return 'You do not have permission for this action.';
+  return 'Unable to complete this action. Please retry or contact support.';
+}
+function unwrapRpc(res) {
+  if (res?.error) throw new Error(safeRpcMessage(res.error));
+  return res?.data;
+}
+
+async function callStudentRpc(fnName, args = {}) {
+  if (!stuSessionActive || !sbStudent) throw new Error("Student session is not active.");
+  const epoch = stuSessionEpoch;
+  const result = await sbStudent.rpc(fnName, args);
+  if (!stuSessionActive || epoch !== stuSessionEpoch) throw new Error("Session ended.");
+  return unwrapRpc(result);
+}
+
+async function handleStudentSignIn(ev) {
+  ev.preventDefault();
+  if (!sbStudent || stuAuthBusy || stuSessionActive) return;
+  stuAuthBusy = true;
+  const email = document.getElementById("stu-email").value.trim();
+  const password = document.getElementById("stu-password").value;
+  const displayName = document.getElementById("stu-display-name").value.trim();
+  document.getElementById("stu-password").value = "";
+
+  try {
+    setStuAuthMsg("Signing in…");
+    const authData = unwrapRpc(await sbStudent.auth.signInWithPassword({ email, password }));
+    if (!authData?.user?.id) throw new Error("Sign-in did not return an authenticated user.");
+    stuSessionActive = true;
+
+    // Sync student enrollment profile if needed
+    await callStudentRpc("mockmint_business", { p_action: "enroll", p_data: { name: displayName } });
+
+    setStuAuthMsg("");
+    document.getElementById("student-auth-screen").classList.add("hidden");
+    document.getElementById("student-shell").classList.remove("hidden");
+    document.getElementById("stu-session-meta").textContent = `${email} • Live RPC Connected`;
+
+    selectStudentSection("dashboard");
+    await refreshStudentDashboard();
+    renderFlashcard();
+  } catch (err) {
+    stuSessionActive = false;
+    try { await sbStudent.auth.signOut({scope:"local"}); } catch (_) {}
+    setStuAuthMsg("Sign-in failed. Check your credentials or account access.");
+  } finally { stuAuthBusy = false; }
+}
+
+async function signOutStudentSession(reason = "") {
+  if (stuAuthBusy) return;
+  stuAuthBusy = true;
+  stuSessionEpoch++;
+  catalogMocks = []; catalogHistory = [];
+  window._latestRevisionLists = null; fcIndex = 0; fcFlipped = false;
+  practiceLoadToken++;
+  practiceLoadPending = false;
+  if (activePractice?.timerId) clearInterval(activePractice.timerId);
+  cbtLoadToken++; cbtLoadPending = false;
+  if (activeCbt?.intervalId) clearInterval(activeCbt.intervalId);
+  closeReportModal();
+  activeCbt = null;
+  activePractice = null;
+  stuSessionActive = false;
+  revisionListGeneration++;
+  for(const id of ["mistake-list","slow-list"]) document.getElementById(id)?.replaceChildren();
+  document.getElementById("student-shell")?.classList.add("hidden");
+  document.getElementById("student-auth-screen")?.classList.remove("hidden");
+  if (reason) setStuAuthMsg(reason);
+  if (sbStudent) {
+    try { const result = await sbStudent.auth.signOut({ scope: "local" }); if (result.error) throw result.error; } catch (_) { try { sessionStorage.removeItem("mockmint-test-student-auth"); } catch (_) {} }
+  }
+  // A fresh document discards all account-specific DOM, closures and pending renders.
+  window.location.reload();
+}
+
+function selectStudentSection(secKey) {
+  if (activeCbt && secKey !== "mocks") { void confirmExitOrSubmitMock(false, secKey === "practice" ? "practice" : "mocks"); return; }
+  const titles = {
+    dashboard: "Dashboard & Daily Goals",
+    mocks: "Mock Tests (CBT)",
+    practice: "Practice & Mastery (25Q)",
+    history: "Mock & Practice History",
+    notebook: "Mistakes, Slow & Flashcards",
+    plans: "Plans, Coupons & Support"
+  };
+  document.getElementById("stu-top-title").textContent = titles[secKey] || "Student Studio";
+  document.querySelectorAll(".stu-section").forEach(s => s.classList.add("hidden"));
+  document.getElementById("sec-" + secKey)?.classList.remove("hidden");
+  document.querySelectorAll(".stu-nav-btn").forEach(b => {
+    const active = b.dataset.nav === secKey;
+    b.classList.toggle("bg-teal-600/25", active);
+    b.classList.toggle("text-emerald-300", active);
+  });
+  document.getElementById("student-sidebar")?.classList.add("collapsed-mobile");
+
+  if (secKey === "mocks") loadMockCatalog();
+  if (secKey === "practice") loadPracticeTopics();
+  if (secKey === "history") loadStudentHistory();
+  if (secKey === "plans") loadMyBusiness();
+  if (secKey === "notebook") loadRevisionLists();
+}
+
+let revisionListGeneration=0;
+async function loadRevisionLists(){
+ const gen=++revisionListGeneration;
+ const boxes=[document.getElementById('mistake-list'),document.getElementById('slow-list')];
+ boxes.forEach(b=>b.textContent='Loading…');
+ try{
+  const rows=await callStudentRpc('mockmint_revision_lists',{});
+  const personal=await callStudentRpc('mockmint_personal_slow_list',{});
+  rows.slow=personal.slow||[]; window._latestRevisionLists=rows; renderFlashcard();
+  if(gen!==revisionListGeneration || !stuSessionActive)return;
+  [rows.mistakes,rows.slow].forEach((items,i)=>{
+   boxes[i].innerHTML=items.length?items.map(r=>`<article class="border rounded p-2"><div>${formatBilingualText(r.content)}</div><div>${esc(r.topic||'General')} · ${esc(r.incorrect_attempts)} mistakes · ${esc(r.slow_attempts)} slow attempts · ${esc(r.average_time_seconds)}s average</div></article>`).join(''):'No eligible questions.';
+   if(i===1){const label=document.createElement("p");label.textContent="Personal slow threshold: "+personal.threshold+" seconds. Based on recorded mock and practice answers; revision uses this same eligible list (up to 100 candidates).";boxes[i].prepend(label);}
+   renderMathInContainer(boxes[i]);
+  });
+ }catch(e){if(gen===revisionListGeneration)boxes.forEach(b=>b.textContent='Unable to load revision list: '+e.message);}
+}
+function releaseTrendMarkup(rows){return rows.map(r=>`<tr><td>${esc(r.day)}</td><td>${esc(r.answered)}</td><td>${esc(r.accuracy)}%</td><td>${r.seconds==null?'—':esc(r.seconds)+'s'}</td></tr>`).join('');}
+function releaseTrendBars(rows){const max=Math.max(1,...rows.map(r=>Number(r.seconds)||0));return rows.map(r=>`<div class="text-xs mt-2"><span>${esc(r.day)}</span><div>Accuracy ${esc(r.accuracy)}% <progress max="100" value="${Math.max(0,Math.min(100,Number(r.accuracy)||0))}"></progress></div><div>Avg seconds ${esc(r.seconds??'—')} <progress max="${max}" value="${Math.max(0,Number(r.seconds)||0)}"></progress></div></div>`).join('');}
+async function refreshReleaseLearning(){const daily=document.getElementById('release-daily'), trends=document.getElementById('release-trends'), mastery=document.getElementById('release-mastery');try{const d=await callStudentRpc('mockmint_release_learning',{});const n=Number(d.today)||0;const pref=await callStudentRpc('mockmint_learning_preferences',{});const goal=Number(pref.daily_goal)||25;daily.innerHTML=`<strong>${n}/${goal} questions today (IST)</strong><progress class="w-full" max="${goal}" value="${Math.min(goal,n)}"></progress><form class="flex gap-2 items-center"><label>Daily target <input aria-label="Daily target" type="number" min="5" max="200" step="1" required value="${goal}" class="w-20 border rounded p-1 bg-transparent"></label><button class="border rounded p-1">Save</button><span role="status"></span></form>`;const form=daily.querySelector('form');form.onsubmit=async e=>{e.preventDefault();const button=form.querySelector('button');button.disabled=true;try{await callStudentRpc('mockmint_learning_preferences',{p_goal:Number(form.querySelector('input').value)});await refreshReleaseLearning();}catch(err){form.querySelector('[role=status]').textContent=err.message;}finally{button.disabled=false;}};trends.innerHTML='<details><summary>30-day speed & accuracy</summary><table class="w-full text-xs"><thead><tr><th>Date</th><th>Answered</th><th>Accuracy</th><th>Avg time</th></tr></thead><tbody>'+releaseTrendMarkup(d.trend||[])+'</tbody></table>'+releaseTrendBars(d.trend||[])+'</details>';}catch(e){daily.textContent='Daily progress unavailable';trends.textContent='';}try{const rows=await callStudentRpc('mockmint_student_v13',{p_action:'mastery',p_data:{}});mastery.innerHTML='<details><summary>Chapter / topic / type mastery (type groups)</summary>'+rows.map(r=>`<div class="text-xs py-1">${esc([r.subject,r.chapter,r.topic,r.type_id].filter(Boolean).join(' / '))}${r.type_id ? "" : " / Untagged type"}: ${esc(r.correct)}/${esc(r.attempts)} correct · ${esc(r.avg_mastery)}% attempt-weighted mastery (includes skips)</div>`).join('')+'</details>';}catch(e){mastery.textContent='Mastery details unavailable';}}
+async function refreshStudentDashboard() {
+  await refreshReleaseLearning();
+  setStuStatus("Syncing…");
+  try {
+    const [cat, mockHist, pracHist, weakness] = await Promise.all([
+      callStudentRpc("mockmint_student", { p_action: "catalog", p_data: {} }).catch(() => []),
+      callStudentRpc("mockmint_student", { p_action: "history", p_data: {} }).catch(() => []),
+      callStudentRpc("mockmint_learning", { p_action: "history", p_data: {} }).catch(() => []),
+      callStudentRpc("mockmint_student", { p_action: "weakness", p_data: {} }).catch(() => [])
+    ]);
+    catalogMocks = Array.isArray(cat) ? cat : [];
+
+    const completedMocks = (Array.isArray(mockHist) ? mockHist : []).filter(a => a.status === "submitted");
+    const avgScore = completedMocks.length
+      ? (completedMocks.reduce((s, x) => s + Number(x.marks_obtained || 0), 0) / completedMocks.length).toFixed(2)
+      : "—";
+
+    const inProg = (Array.isArray(mockHist) ? mockHist : []).find(a => a.status === "in_progress" || a.status === "paused");
+    const banner = document.getElementById("stu-resume-banner");
+    if (inProg) {
+      banner.classList.remove("hidden");
+      document.getElementById("stu-resume-desc").textContent = `${inProg.title || "Mock"} • Started ${new Date(inProg.started_at).toLocaleString()}`;
+      banner.dataset.attemptId = inProg.attempt_id;
+      banner.dataset.mockId = inProg.mock_id;
+    } else {
+      banner.classList.add("hidden");
+    }
+
+    document.getElementById("stu-kpi-grid").innerHTML = [
+      ["Published Mocks", catalogMocks.length],
+      ["Completed Mocks", completedMocks.length],
+      ["Avg Mock Score", avgScore],
+      ["Practice Sessions", Array.isArray(pracHist) ? pracHist.length : 0]
+    ].map(([label, val]) => `
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+        <div class="text-2xl font-extrabold text-teal-700 dark:text-emerald-400">${esc(val)}</div>
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mt-1">${esc(label)}</div>
+      </div>
+    `).join("");
+
+    const wkArr = Array.isArray(weakness) ? weakness : [];
+    const wkEl = document.getElementById("stu-weakness-bars");
+    wkEl.innerHTML = wkArr.length
+      ? wkArr.slice(0, 6).map(w => {
+          const mPct = Math.max(0, Math.min(100, Number(w.mastery || 0)));
+          return `
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center justify-between gap-2 font-bold"><span>${esc(w.topic || "General")}</span><span>Overall topic mastery ${mPct}% • ${Number(w.mistakes || 0)} mistakes</span><button type="button" onclick="launchTargetedPracticeFromWeakness('${esc(w.topic || "")}')" class="px-2 py-0.5 rounded border border-teal-600 text-teal-700 dark:text-emerald-300 text-[11px]">Practice Topic →</button></div>
+              <div class="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-teal-600" style="width:${mPct}%"></div></div>
+            </div>
+          `;
+        }).join("")
+      : `<div class="text-slate-500">Complete practice or mock attempts to populate topic mastery metrics.</div>`;
+
+    setStuStatus("Live RPC Synced");
+  } catch (err) {
+    setStuStatus("Sync issue");
+  }
+}
+
+async function loadMockCatalog() {
+  let cat;
+  try {
+    cat = await callStudentRpc("mockmint_student_v13", { p_action: "catalog", p_data: {} });
+  } catch (_) {
+    cat = await callStudentRpc("mockmint_student", { p_action: "catalog", p_data: {} });
+  }
+  catalogMocks = Array.isArray(cat) ? cat : [];
+  try { const history = await callStudentRpc("mockmint_student", {p_action:"history",p_data:{}}); catalogHistory = Array.isArray(history) ? history : []; } catch(e) { catalogHistory = []; setStuStatus("Attempt status unavailable: " + e.message); }
+  const exams = [...new Set(catalogMocks.map(m => m.exam_name).filter(Boolean))];
+  const years = [...new Set(catalogMocks.map(m => m.exam_year).filter(Boolean))];
+  const exSel = document.getElementById("mock-exam-filter");
+  const yrSel = document.getElementById("mock-year-filter");
+  if (exSel) exSel.innerHTML = `<option value="all">All Exams</option>` + exams.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join("");
+  if (yrSel) yrSel.innerHTML = `<option value="all">All Years</option>` + years.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join("");
+  renderMockCatalog();
+}
+
+function renderMockCatalog() {
+  const q = (document.getElementById("mock-search-box")?.value || "").trim().toLowerCase();
+  const ex = document.getElementById("mock-exam-filter")?.value || "all";
+  const yr = document.getElementById("mock-year-filter")?.value || "all";
+  const acc = document.getElementById("mock-access-filter")?.value || "all";
+  const list = catalogMocks.filter(m =>
+    (!q || String(m.title || "").toLowerCase().includes(q) || String(m.shift || "").toLowerCase().includes(q)) &&
+    (ex === "all" || m.exam_name === ex) &&
+    (yr === "all" || String(m.exam_year || "") === yr) &&
+    (acc === "all" || (m.access_type || "free") === acc)
+  );
+  const el = document.getElementById("stu-mock-catalog-list");
+  if (!list.length) {
+    el.innerHTML = `<div class="col-span-full p-6 text-center text-xs text-slate-500 bg-white dark:bg-slate-900 rounded-2xl border">No published mocks match your filters.</div>`;
+    return;
+  }
+  el.innerHTML = list.map(m => {
+    const locked = m.can_start === false;
+    const attempt = mockAttemptState(catalogHistory,m.mock_id);
+    const resumable = attempt && ["paused","in_progress"].includes(attempt.status);
+    const badge = (m.access_type || "free") === "premium" ? "PREMIUM" : "FREE";
+    return `
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-3 text-xs">
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${badge === "PREMIUM" ? "bg-amber-100 text-amber-900" : "bg-emerald-100 text-emerald-900"}">${badge}</span>
+            <span class="font-mono text-slate-500">${esc(m.exam_name || "")}${m.exam_stage ? " • T" + esc(m.exam_stage) : ""}${m.exam_year ? " • " + esc(m.exam_year) : ""}</span>
+          </div>
+          <div class="font-extrabold text-sm">${esc(m.title)}</div>
+          <div class="text-slate-500 font-mono">${Number(m.duration_minutes)} min • ${Number(m.question_count || 25)} Qs • +${Number(m.marks_correct)} / -${Number(m.marks_incorrect)}</div>
+        </div>
+        <button type="button" ${locked ? "disabled" : ""} onclick="startMockAttempt('${esc(m.mock_id)}')" class="w-full py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:opacity-50 text-white font-extrabold">
+          ${locked ? "Subscription Required" : resumable ? "Resume Mock →" : attempt ? "Retake Mock →" : "Start Mock Test →"}
+        </button>
+      </div>
+    `;
+  }).join("");
+}
+
+async function resumeActiveMockAttempt() {
+  const banner = document.getElementById("stu-resume-banner");
+  if (banner?.dataset?.mockId) await loadMockAttempt(banner.dataset.mockId, banner.dataset.attemptId);
+}
+async function startMockAttempt(mockId) { await loadMockAttempt(mockId); }
+async function loadMockAttempt(mockId, resumeId = null) {
+  if (!stuSessionActive || cbtLoadPending || activeCbt) return;
+  if (activePractice && !leavePracticeForMock()) return;
+  const token = ++cbtLoadToken;
+  cbtLoadPending = true;
+  const valid = () => token === cbtLoadToken && stuSessionActive;
+  setStuStatus("Starting mock…");
+  try {
+    let data = resumeId ? {status:"paused", attempt_id:resumeId} : await callStudentRpc("mockmint_student", {p_action:"start",p_data:{mock_id:mockId}});
+    if (!valid()) return;
+    if (data.status === "paused") {
+      await callStudentRpc("mockmint_student_v13", {p_action:"resume_mock",p_data:{attempt_id:data.attempt_id}});
+      if (!valid()) return;
+      data = await callStudentRpc("mockmint_student", {p_action:"load",p_data:{attempt_id:data.attempt_id}});
+    }
+    if (valid()) { selectStudentSection("mocks"); mountCbtSession(data,mockId); }
+  } catch (err) { if (valid()) { alert(err.message); setStuStatus("Start failed"); } }
+  finally { if (token === cbtLoadToken) cbtLoadPending = false; }
+}
+
+function tickCbtTimer() {
+  if (!activeCbt || activeCbt.submitting || activeCbt.exiting) return;
+  activeCbt.remainingSec = Math.max(0, Math.ceil((activeCbt.deadlineMs - Date.now()) / 1000));
+  const badge = document.getElementById("cbt-timer-badge");
+  if (badge) {
+    const sec = Math.max(0, activeCbt.remainingSec);
+    const mm = String(Math.floor(sec / 60)).padStart(2, "0");
+    const ss = String(sec % 60).padStart(2, "0");
+    badge.textContent = `${mm}:${ss}`;
+  }
+  if (activeCbt.remainingSec <= 0 && Date.now() >= (activeCbt.retryAfterMs || 0)) {
+    clearInterval(activeCbt.intervalId);
+    finalizeMockSubmission();
+  }
+}
+
+function accumulateCurrentCbtQuestionTime() {
+  if (!activeCbt) return;
+  const q = activeCbt.questions[activeCbt.index];
+  if (!q) return;
+  const pos = Number(q.question_position || activeCbt.index + 1);
+  const now = performance.now();
+  const response = activeCbt.responses[pos];
+  const elapsedMs = Math.max(0, now - activeCbt.qStartMs) + (response.timeRemainderMs || 0);
+  const deltaSec = Math.floor(elapsedMs / 1000);
+  response.timeRemainderMs = elapsedMs - deltaSec * 1000;
+  response.time_spent_seconds += deltaSec;
+  activeCbt.qStartMs = now;
+}
+
+function renderCbtQuestion() {
+  if (!activeCbt) return;
+  savePosition("cbt", activeCbt.attemptId, activeCbt.index);
+  const q = activeCbt.questions[activeCbt.index];
+  const pos = Number(q.question_position || activeCbt.index + 1);
+  const resp = activeCbt.responses[pos] || {};
+  document.getElementById("cbt-q-counter").textContent = `Question ${activeCbt.index + 1} of ${activeCbt.questions.length}`;
+
+  const snap = q.question_snapshot || q;
+  const opts = getOptionsForLang(snap.content || {});
+
+  const bodyEl = document.getElementById("cbt-question-body");
+  bodyEl.innerHTML = `
+    <div class="mm-math-box text-sm sm:text-base font-bold leading-relaxed">${formatBilingualText(snap.content)}</div>
+    <div class="space-y-2 pt-1">
+      ${opts.map(o => {
+        const checked = resp.selected_answer === o.letter;
+        return `
+          <label class="flex items-start gap-3 p-3 rounded-xl border cursor-pointer text-xs sm:text-sm ${checked ? "border-teal-600 bg-teal-50/70 dark:bg-teal-950/40 font-bold" : "border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/60"}">
+            <input type="radio" name="cbt-opt" value="${o.letter}" ${checked ? "checked" : ""} onchange="selectCbtOption('${o.letter}')" class="mt-1">
+            <span class="mm-math-box"><strong class="mr-1.5">${o.letter}.</strong>${o.label}</span>
+          </label>
+        `;
+      }).join("")}
+    </div>
+  `;
+  renderMathInContainer(bodyEl);
+  renderCbtPalette();
+}
+
+function renderCbtPalette() {
+  if (!activeCbt) return;
+  const grid = document.getElementById("cbt-palette-grid");
+  grid.innerHTML = activeCbt.questions.map((q, idx) => {
+    const pos = Number(q.question_position || idx + 1);
+    const r = activeCbt.responses[pos] || {};
+    let cls = "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300";
+    if (r.marked_for_review) cls = "bg-purple-600 text-white";
+    else if (r.selected_answer) cls = "bg-emerald-600 text-white";
+    const ring = idx === activeCbt.index ? "ring-2 ring-blue-500 ring-offset-1" : "";
+    return `<button type="button" onclick="jumpCbtQuestion(${idx})" class="h-9 rounded-xl font-mono font-bold text-xs ${cls} ${ring}">${idx + 1}</button>`;
+  }).join("");
+}
+
+async function syncCurrentCbtAnswer(pos, respObj) {
+  const session = activeCbt;
+  if (!session) return false;
+  const payload = {attempt_id:session.attemptId, position:pos, answer:respObj.selected_answer, marked:Boolean(respObj.marked_for_review), seconds:Number(respObj.time_spent_seconds || 0)};
+  session.dirty ||= new Map();
+  session.dirty.set(pos,payload);
+  const job = (session.syncTail || Promise.resolve()).then(async () => {
+    if (activeCbt !== session || !stuSessionActive) return false;
+    try {
+      const result = await callStudentRpc("mockmint_student", {p_action:"answer",p_data:payload});
+      const accepted = result.status === "in_progress" || result.status === "submitted";
+      if (accepted && session.dirty.get(pos) === payload) session.dirty.delete(pos);
+      return accepted;
+    } catch(err) { setStuStatus("Unsaved response: " + err.message); return false; }
+  });
+  session.syncTail = job;
+  return job;
+}
+
+async function flushCbtResponses(session) {
+  await session.syncTail;
+  for (const [pos] of Array.from(session.dirty || [])) {
+    if (activeCbt !== session) return false;
+    await syncCurrentCbtAnswer(pos,session.responses[pos]);
+  }
+  return !session.dirty?.size;
+}
+
+async function selectCbtOption(letter) {
+  if (!activeCbt || activeCbt.submitting || activeCbt.exiting) return;
+  accumulateCurrentCbtQuestionTime();
+  const q = activeCbt.questions[activeCbt.index];
+  const pos = Number(q.question_position || activeCbt.index + 1);
+  activeCbt.responses[pos].selected_answer = letter;
+  renderCbtPalette();
+  await syncCurrentCbtAnswer(pos, activeCbt.responses[pos]);
+}
+
+async function clearCbtResponse() {
+  if (!activeCbt || activeCbt.submitting || activeCbt.exiting) return;
+  accumulateCurrentCbtQuestionTime();
+  const q = activeCbt.questions[activeCbt.index];
+  const pos = Number(q.question_position || activeCbt.index + 1);
+  activeCbt.responses[pos].selected_answer = null;
+  renderCbtQuestion();
+  await syncCurrentCbtAnswer(pos, activeCbt.responses[pos]);
+}
+
+async function toggleCbtMarkReview() {
+  if (!activeCbt || activeCbt.submitting || activeCbt.exiting) return;
+  accumulateCurrentCbtQuestionTime();
+  const q = activeCbt.questions[activeCbt.index];
+  const pos = Number(q.question_position || activeCbt.index + 1);
+  activeCbt.responses[pos].marked_for_review = !activeCbt.responses[pos].marked_for_review;
+  renderCbtPalette();
+  await syncCurrentCbtAnswer(pos, activeCbt.responses[pos]);
+}
+
+async function jumpCbtQuestion(idx) {
+  if (!activeCbt || activeCbt.submitting || activeCbt.exiting || idx < 0 || idx >= activeCbt.questions.length) return;
+  accumulateCurrentCbtQuestionTime();
+  const prevQ = activeCbt.questions[activeCbt.index];
+  const prevPos = Number(prevQ.question_position || activeCbt.index + 1);
+  void syncCurrentCbtAnswer(prevPos, activeCbt.responses[prevPos]);
+  activeCbt.index = idx;
+  activeCbt.qStartMs = performance.now();
+  renderCbtQuestion();
+}
+
+async function stepCbtQuestion(delta) {
+  if (!activeCbt) return;
+  await jumpCbtQuestion(activeCbt.index + delta);
+}
+
+function toggleRoughPad() {
+  document.getElementById("cbt-rough-pad")?.classList.toggle("hidden");
+}
+
+async function confirmExitOrSubmitMock(isSubmit, destination = "mocks") {
+  if (!activeCbt) return;
+  const responses = Object.values(activeCbt.responses);
+  const answered = responses.filter(r=>["A","B","C","D"].includes(r.selected_answer)).length;
+  const marked = responses.filter(r=>r.marked_for_review).length;
+  const msg = isSubmit
+    ? `Submit mock? Answered: ${answered}; unanswered: ${activeCbt.questions.length-answered}; marked for review: ${marked}. Answers cannot be changed after submission.`
+    : "Save progress and exit to the mock list? You can resume later.";
+  if (activeCbt.submitting || activeCbt.exiting || !window.confirm(msg)) return;
+  const session = activeCbt;
+  session.exiting = true;
+  accumulateCurrentCbtQuestionTime();
+  const curQ = activeCbt.questions[activeCbt.index];
+  const curPos = Number(curQ.question_position || activeCbt.index + 1);
+  await syncCurrentCbtAnswer(curPos, activeCbt.responses[curPos]);
+  if (activeCbt !== session) return;
+  if (isSubmit) {
+    session.exiting = false;
+    await finalizeMockSubmission();
+  } else {
+    if (!await flushCbtResponses(session)) { session.exiting = false; alert("Responses not saved. Retry before exiting."); return; }
+    const pauseAttemptId = activeCbt.attemptId;
+    try { const paused = await callStudentRpc("mockmint_student_v13", { p_action: "pause_mock", p_data: { attempt_id: pauseAttemptId } }); if (paused?.status !== "paused") throw new Error("Server did not confirm pause"); } catch (e) { session.exiting = false; alert("Pause failed: " + e.message); return; }
+    if (activeCbt !== session || !stuSessionActive) return;
+    clearInterval(session.intervalId);
+    activeCbt = null;
+    document.getElementById("cbt-runner-view").classList.add("hidden");
+    document.getElementById("mock-catalog-view").classList.remove("hidden");
+    await refreshStudentDashboard();
+    if (destination === "practice") selectStudentSection("practice");
+  }
+}
+
+async function finalizeMockSubmission() {
+  if (!activeCbt) return;
+  if (activeCbt.submitting || activeCbt.exiting) return;
+  const session = activeCbt;
+  activeCbt.submitting = true;
+  const attemptId = activeCbt.attemptId;
+  const mockId = activeCbt.mockId;
+  clearInterval(activeCbt.intervalId);
+
+  try {
+    const saved = await flushCbtResponses(session);
+    if (!saved && Date.now() < session.deadlineMs) throw new Error("Unsaved responses. Retry submission.");
+    if (activeCbt !== session || !stuSessionActive) return;
+    const res = await callStudentRpc("mockmint_student", { p_action: "submit", p_data: { attempt_id: attemptId } });
+    if (activeCbt !== session || !stuSessionActive) return;
+    if (res?.status !== "submitted") throw new Error("Server did not confirm submission");
+    document.getElementById("cbt-runner-view").classList.add("hidden");
+    document.getElementById("cbt-result-view").classList.remove("hidden");
+
+    activeCbt = null;
+    const rows = Array.isArray(res.questions) ? res.questions : [];
+    res.correct = res.correct ?? rows.filter(q => q.selected != null && q.selected === q.answer).length;
+    res.incorrect = res.incorrect ?? rows.filter(q => q.selected != null && q.selected !== q.answer).length;
+    res.unattempted = res.unattempted ?? rows.filter(q => q.selected == null).length;
+    res.mock_id = res.mock_id || mockId;
+    const attempted = Number(res.correct || 0) + Number(res.incorrect || 0);
+    const acc = attempted > 0 ? ((Number(res.correct || 0) / attempted) * 100).toFixed(1) : "0.0";
+
+    document.getElementById("cbt-result-summary").innerHTML = [
+      ["Score", `${Number(res.score ?? 0)} / ${Number(res.total_marks ?? 0)}`],
+      ["Correct", Number(res.correct || 0)],
+      ["Incorrect", Number(res.incorrect || 0)],
+      ["Unattempted", Number(res.unattempted || 0)],
+      ["Accuracy", `${acc}%`]
+    ].map(([k, v]) => `
+      <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+        <div class="text-lg font-extrabold text-teal-700 dark:text-emerald-400">${esc(v)}</div>
+        <div class="text-[11px] font-bold text-slate-500">${esc(k)}</div>
+      </div>
+    `).join("");
+
+    const details = Array.isArray(res.details) ? res.details : rows.map(q => ({...q, correct:q.answer}));
+    const bdEl = document.getElementById("cbt-result-breakdown");
+    const retakeBtnHtml = `<button type="button" onclick="startMockAttempt('${esc(res.mock_id || "")}')" class="px-3.5 py-1.5 rounded-xl bg-blue-600 text-white font-bold">↻ Retake Mock</button>`;
+    const sumHeader = document.getElementById("cbt-result-summary");
+    document.getElementById("cbt-retake-action")?.remove();
+    if (sumHeader && res.mock_id) {
+      sumHeader.insertAdjacentHTML("afterend", `<div id="cbt-retake-action" class="flex justify-end">${retakeBtnHtml}</div>`);
+    }
+    bdEl.innerHTML = mockAnalysisMarkup(rows) + details.map((d, i) => `
+      <div class="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1">
+        <div class="font-bold">Q${i + 1} • Your Ans: <span class="font-mono">${esc(d.selected || "—")}</span> • Correct: <span class="font-mono text-emerald-700">${esc(d.correct || "")}</span></div>
+        <div class="mm-math-box font-semibold">${formatBilingualText(d.content || "")}</div>
+        ${solutionOptions(d.content || rows[i]?.content,d.selected,d.correct || d.answer)}
+        <div>Recorded time: ${esc(d.time_spent_seconds ?? rows[i]?.time_spent_seconds ?? "Unavailable")}</div>
+        ${d.explanation ? `<div class="mm-math-box text-slate-600 dark:text-slate-300 pt-1">${formatBilingualText(d.explanation)}</div>` : ""}
+        ${solutionBookmarkMarkup(attemptId, d.position || d.question_position || i+1)}${reportButtonMarkup(attemptId, d.position || d.question_position || i+1)}
+      </div>
+    `).join("");
+    renderMathInContainer(bdEl);
+    loadSolutionBookmarks(bdEl);
+    await refreshStudentDashboard();
+  } catch (err) {
+    if (activeCbt === session) { session.submitting = false; session.intervalId = setInterval(tickCbtTimer,1000); session.retryAfterMs = Date.now()+15000; }
+    setStuStatus("Submission failed; retrying after expiry or submit manually: " + err.message);
+  }
+}
+
+function backToMockCatalog() {
+  document.getElementById("cbt-result-view").classList.add("hidden");
+  document.getElementById("mock-catalog-view").classList.remove("hidden");
+}
+
+async function loadPracticeTopics() {
+  try {
+    const topics = await callStudentRpc("mockmint_learning", { p_action: "topics", p_data: {} });
+    const sel = document.getElementById("prac-topic-select");
+    if (!sel) return;
+    sel.innerHTML = `<option value="">All Available Topics</option>` + (Array.isArray(topics) ? topics : [])
+      .map(t => typeof t === "string" ? t : t?.topic).filter(t => typeof t === "string" && t.length).map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join("");
+  } catch (_) {}
+  await loadPracticeTypes();
+}
+
+let practiceTypeRequest = 0;
+async function loadPracticeTypes() {
+  const sel = document.getElementById("prac-type-select");
+  const topic = document.getElementById("prac-topic-select").value;
+  const previous = sel.value;
+  const request = ++practiceTypeRequest;
+  const epoch = stuSessionEpoch;
+  const current = () => request === practiceTypeRequest && epoch === stuSessionEpoch && stuSessionActive && topic === document.getElementById("prac-topic-select").value;
+  sel.replaceChildren(new Option("Loading question types…", ""));
+  try {
+    const rows = await callStudentRpc("mockmint_student_v13", {p_action:"practice_types", p_data:{topic}});
+    if (!current()) return;
+    const types = [...new Set((Array.isArray(rows)?rows:[]).map(r=>r?.type_id).filter(t=>typeof t==='string' && t.trim()))];
+    sel.replaceChildren(new Option(types.length ? "Select type" : "No eligible question types", ""));
+    for (const t of types) sel.appendChild(new Option(t, t));
+    if (types.includes(previous)) sel.value = previous;
+  } catch(e) { if (current()) { sel.replaceChildren(new Option("Question types unavailable — retry", "")); setStuStatus("Question types unavailable"); } }
+}
+
+async function launchQuickPracticeMode(mode, difficulty = "") {
+  selectStudentSection("practice");
+  document.getElementById("prac-mode-select").value = mode;
+  document.getElementById("prac-difficulty-select").value = difficulty;
+  await beginPracticeSession(mode, "", "untimed_25", null, difficulty);
+}
+
+async function startPracticeSessionFromUi() {
+  const mode = document.getElementById("prac-mode-select").value;
+  const topic = document.getElementById("prac-topic-select").value;
+  const fmt = document.getElementById("prac-format-select")?.value || "untimed_25";
+  const type = ["topic_wise","type_wise"].includes(mode) ? (document.getElementById("prac-type-select").value || null) : null;
+  if (mode === "type_wise" && !type) { alert("Select a question type"); return; }
+  await beginPracticeSession(type ? "type_wise" : mode, topic, fmt, type, document.getElementById("prac-difficulty-select").value);
+}
+
+async function beginPracticeSession(mode, topic, fmt = "untimed_25", type = null, difficulty = null) {
+  if (activeCbt || cbtLoadPending) { alert("Save and exit your mock before starting practice."); return; }
+  if (practiceLoadPending || activePractice?.answerPending || activePractice?.reasonPending || activePractice?.finishing || activePractice?.finishRequested) return;
+  if (activePractice && !confirm("Switch practice session? Your saved answers will remain.")) return;
+  const token = ++practiceLoadToken;
+  practiceLoadPending = true;
+  const count = fmt === "timed_50" ? 50 : 25;
+  const timedSec = fmt === "timed_50" ? 40 * 60 : (fmt === "timed_25" ? 20 * 60 : 0);
+  setStuStatus(`Starting ${count}Q practice…`);
+  try {
+    const data = await callStudentRpc("mockmint_student_v13", {
+      p_action: "start_practice", p_data: { mode, topic: topic || null, count, timed_seconds: timedSec, type_id: type, difficulty: difficulty || null }
+    });
+    if (token === practiceLoadToken && stuSessionActive) mountPracticeSession(data, mode, topic);
+  } catch (err) {
+    if (token === practiceLoadToken && stuSessionActive) { alert(err.message); setStuStatus("Practice start failed"); }
+  } finally { if (token === practiceLoadToken) practiceLoadPending = false; }
+}
+
+function restorePosition(kind,id,len,fallback){try{const v=localStorage.getItem("mm-pos:"+kind+":"+id);if(v!==null && Number.isInteger(Number(v)) && Number(v)>=0 && Number(v)<len)return Number(v);}catch(_){}return fallback;}
+function savePosition(kind,id,index){try{localStorage.setItem("mm-pos:"+kind+":"+id,String(index));}catch(_){}}
+function readPracticeDwell(id) { try { return JSON.parse(sessionStorage.getItem("mm-dwell:"+id)||"{}") || {}; } catch (_) { return {}; } }
+function persistPracticeDwell(s) { if (!s) return; try { const d={...s.dwellMs}; const pos=s.questions[s.index]?.question_position; if(pos!=null && !s.answeredMap[pos] && !s.answerPending) d[pos]=(Number(d[pos])||0)+Math.max(0,performance.now()-s.qStartMs); sessionStorage.setItem("mm-dwell:"+s.sessionId,JSON.stringify(d)); } catch (_) {} }
+window.addEventListener("pagehide",()=>persistPracticeDwell(activePractice));
+function mountPracticeSession(data, mode, topic) {
+    const timedSec = Number(data.timed_seconds || 0);
+    const remaining = Number(data.remaining_seconds ?? timedSec);
+    const qs = Array.isArray(data?.questions) ? data.questions : [];
+    if (!qs.length) throw new Error("No questions returned for this practice mode/topic.");
+
+    if (activePractice) persistPracticeDwell(activePractice);
+    if (activePractice?.timerId) clearInterval(activePractice.timerId);
+    activePractice = {
+      sessionId: data.session_id,
+      dwellMs: readPracticeDwell(data.session_id),
+      mode,
+      topic,
+      questions: qs,
+      index: restorePosition("practice", data.session_id, qs.length, Math.max(0, qs.findIndex(q => !q.answered))),
+      answeredMap: Object.fromEntries(qs.filter(q => q.answered).map(q => [q.question_position, q.feedback || {}])),
+      qStartMs: performance.now(),
+      remainingSec: remaining,
+      deadlineMs: Date.now() + remaining * 1000,
+      timerId: timedSec > 0 && data.status !== "completed" ? setInterval(() => {
+        if (!activePractice) return;
+        activePractice.remainingSec = Math.max(0, Math.ceil((activePractice.deadlineMs - Date.now()) / 1000));
+        const b = document.getElementById("prac-timer-badge");
+        if (b) {
+          const s = Math.max(0, activePractice.remainingSec);
+          b.textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+        }
+        if (activePractice.remainingSec <= 0) {
+          clearInterval(activePractice.timerId);
+          finishPracticeSessionNow();
+        }
+      }, 1000) : null
+    };
+
+    const tBadge = document.getElementById("prac-timer-badge");
+    if (tBadge) {
+      if (timedSec > 0) {
+        tBadge.classList.remove("hidden");
+        tBadge.textContent = `${String(Math.floor(remaining / 60)).padStart(2, "0")}:${String(remaining % 60).padStart(2, "0")}`;
+      } else {
+        tBadge.classList.add("hidden");
+      }
+    }
+
+    document.getElementById("practice-setup-card").classList.add("hidden");
+    document.getElementById("practice-summary-card").classList.add("hidden");
+    document.getElementById("practice-runner-card").classList.remove("hidden");
+    document.getElementById("prac-session-badge").textContent = `Mode: ${timedSec > 0 ? "Timed" : "Untimed"} • ${mode.replaceAll("_", " ")}${topic ? " • " + topic : ""} (${qs.length}Q)`;
+    renderPracticeQuestion();
+    setStuStatus("Practice Active");
+}
+
+function mountCbtSession(data, mockId) {
+    const qs = Array.isArray(data?.questions) ? data.questions : [];
+    if (!qs.length) throw new Error("No questions returned for this mock.");
+
+    const responses = {};
+    qs.forEach((q, idx) => {
+      const pos = Number(q.question_position || idx + 1);
+      responses[pos] = {
+        selected_answer: q.selected_answer ?? q.selected ?? null,
+        marked_for_review: Boolean(q.marked_for_review),
+        time_spent_seconds: Number(q.time_spent_seconds || 0)
+      };
+    });
+
+    if (activeCbt?.intervalId) clearInterval(activeCbt.intervalId);
+    const totalSec = Math.max(0, Number(data.remaining_seconds ?? data.remaining ?? 0));
+
+    const rough = document.getElementById("cbt-rough-text");
+    if (rough) rough.value = "";
+    document.getElementById("cbt-rough-pad")?.classList.add("hidden");
+    activeCbt = {
+      attemptId: data.attempt_id,
+      mockId,
+      title: data.title || "Mock Test",
+      questions: qs,
+      index: restorePosition("cbt", data.attempt_id, qs.length, 0),
+      responses,
+      remainingSec: totalSec,
+      deadlineMs: Date.now() + totalSec * 1000,
+      qStartMs: performance.now(),
+      intervalId: setInterval(tickCbtTimer, 1000)
+    };
+
+    document.getElementById("mock-catalog-view").classList.add("hidden");
+    document.getElementById("cbt-result-view").classList.add("hidden");
+    document.getElementById("cbt-runner-view").classList.remove("hidden");
+    document.getElementById("cbt-mock-title").textContent = activeCbt.title;
+
+    renderCbtQuestion();
+    renderCbtPalette();
+    setStuStatus("CBT Active");
+}
+
+async function resumePracticeSession(id) {
+  if (practiceLoadPending || activePractice?.answerPending || activePractice?.reasonPending || activePractice?.finishing || activePractice?.finishRequested) return;
+  if (activePractice && activePractice.sessionId !== id && !confirm("Switch practice session? Your saved answers will remain.")) return;
+  const token = ++practiceLoadToken;
+  practiceLoadPending = true;
+  try {
+    const data = await callStudentRpc("mockmint_student_v13", {p_action:"resume_practice",p_data:{session_id:id}});
+    if (token !== practiceLoadToken || !stuSessionActive) return;
+    selectStudentSection("practice");
+    mountPracticeSession(data,data.mode,data.topic);
+    if (data.status === "completed") await finishPracticeSessionNow();
+  } catch(e) { if (token === practiceLoadToken && stuSessionActive) alert(e.message); }
+  finally { if (token === practiceLoadToken) practiceLoadPending = false; }
+}
+
+function renderPracticeBookmark() {
+  const btn = document.getElementById("prac-bookmark-btn");
+  if (!btn || !activePractice) return;
+  const q = activePractice.questions[activePractice.index];
+  btn.textContent = q.bookmarked ? "★ Saved — remove" : "☆ Bookmark";
+  btn.setAttribute("aria-pressed", String(Boolean(q.bookmarked)));
+  btn.disabled = Boolean(activePractice.bookmarkPending);
+}
+
+async function togglePracticeBookmark() {
+  const session = activePractice;
+  if (!session || session.bookmarkPending) return;
+  const q = session.questions[session.index];
+  const pos = Number(q.question_position || q.position || session.index + 1);
+  session.bookmarkPending = true;
+  renderPracticeBookmark();
+  try {
+    const result = await callStudentRpc("mockmint_learning", {
+      p_action: "bookmark",
+      p_data: { session_id: session.sessionId, position: pos }
+    });
+    if (activePractice !== session) return;
+    const saved = result?.questions?.find(x => Number(x.position) === pos);
+    if (result?.session_id !== session.sessionId || typeof saved?.bookmarked !== "boolean") throw new Error("Server did not confirm bookmark state");
+    q.bookmarked = saved.bookmarked;
+    setStuStatus(saved.bookmarked ? "Question saved." : "Bookmark removed.");
+  } catch (err) {
+    if (activePractice === session) alert(err.message);
+  } finally {
+    session.bookmarkPending = false;
+    if (activePractice === session) renderPracticeBookmark();
+  }
+}
+
+function renderPracticeQuestion() {
+  if (!activePractice) return;
+  savePosition("practice", activePractice.sessionId, activePractice.index);
+  renderPracticeBookmark();
+  const q = activePractice.questions[activePractice.index];
+  const pos = Number(q.question_position || activePractice.index + 1);
+  document.getElementById("prac-progress-text").textContent = `Q ${activePractice.index + 1} / ${activePractice.questions.length} • Level: ${q.difficulty || "adaptive"}`;
+
+  const snap = q.question_snapshot || q;
+  const opts = getOptionsForLang(snap.content || {});
+  const prevRes = activePractice.answeredMap[pos];
+
+  const area = document.getElementById("prac-question-area");
+  area.innerHTML = `
+    <div class="mm-math-box text-sm sm:text-base font-bold">${formatBilingualText(snap.content)}</div>
+    <div class="space-y-2">
+      ${opts.map(o => `
+        <button type="button" ${prevRes || activePractice.answerPending || activePractice.reasonPending || activePractice.finishRequested || activePractice.finishing ? "disabled" : ""} onclick="submitPracticeAnswer(${pos}, '${o.letter}')" class="w-full text-left flex items-start gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/60 disabled:opacity-75 text-xs sm:text-sm ${prevRes?.selected_answer === o.letter ? (prevRes.is_correct ? "!border-emerald-600 bg-emerald-100 dark:bg-emerald-900" : "!border-rose-600 bg-rose-100 dark:bg-rose-900") : ""}">
+          <span class="font-mono font-extrabold">${o.letter}. ${prevRes?.selected_answer === o.letter ? "(Your answer)" : ""}</span>
+          <span class="mm-math-box">${o.label}</span>
+        </button>
+      `).join("")}
+    </div>
+  `;
+  renderMathInContainer(area);
+
+  const fbBox = document.getElementById("prac-feedback-box");
+  if (prevRes) {
+    fbBox.classList.remove("hidden");
+    fbBox.innerHTML = `
+      <div class="font-extrabold ${prevRes.is_correct ? "text-emerald-700" : "text-rose-700"}">${prevRes.is_correct ? "✓ Correct" : `✗ Incorrect (Correct: ${esc(prevRes.correct_answer)})`}</div>
+      ${prevRes.explanation ? `<div class="mm-math-box">${formatBilingualText(prevRes.explanation)}</div>` : ""}
+      ${!prevRes.is_correct ? `<div class="pt-1 flex flex-wrap gap-1.5"><span>Optional mistake reason:</span>${["silly", "concept", "calculation", "misread", "time", "guess"].map(tag => `<button type="button" onclick="tagMistakeReason(${pos}, '${tag}', this)" class="px-2.5 py-1 rounded-lg border font-bold ${prevRes.mistake_reason === practiceReasonCode(tag) ? "bg-amber-500 text-white" : ""}" ${activePractice.reasonPending ? "disabled" : ""}>${tag}</button>`).join("")}</div>` : ""}
+    `;
+    renderMathInContainer(fbBox);
+  } else {
+    fbBox.classList.add("hidden");
+    fbBox.innerHTML = "";
+  }
+}
+
+async function submitPracticeAnswer(pos, answer) {
+  const session = activePractice;
+  if (!session || session.answeredMap[pos] || session.answerPending || session.reasonPending || session.finishRequested || session.finishing) return;
+  session.answerPending = true;
+  renderPracticeQuestion();
+  const secs = Math.max(0, Math.round(((session.dwellMs?.[pos] || 0) + Math.max(0, performance.now() - session.qStartMs)) / 1000));
+  try {
+    const res = await callStudentRpc("mockmint_student_v13", {
+      p_action: "answer_practice", p_data: { session_id: session.sessionId, position: pos, answer, seconds: secs }
+    });
+    if (activePractice !== session) return;
+    if (res.expired) { session.answerPending = false; await finishPracticeSessionNow(); return; }
+    session.answeredMap[pos] = {...res, selected_answer: answer, recordedSeconds: res.recordedSeconds ?? secs};
+    if(session.dwellMs) delete session.dwellMs[pos];
+    session.qStartMs = performance.now();
+  } catch (err) {
+    if (activePractice === session) alert(err.message);
+  } finally {
+    session.answerPending = false;
+    if (activePractice === session) {
+      renderPracticeQuestion();
+      if (session.finishRequested) { session.finishRequested = false; await finishPracticeSessionNow(); }
+    }
+  }
+}
+
+function practiceReasonCode(tag) {
+  return ({silly:"silly_mistake",concept:"concept_gap",calculation:"calculation_error",misread:"misread_question",time:"time_pressure",guess:"guesswork"})[tag];
+}
+async function tagMistakeReason(pos, reasonTag, btnEl) {
+  const session = activePractice;
+  if (!session || session.finishing || session.finishRequested || session.answerPending || session.reasonPending || !session.answeredMap[pos] || session.answeredMap[pos].is_correct !== false) return;
+  session.reasonPending = true;
+  renderPracticeQuestion();
+  try {
+    const result = await callStudentRpc("mockmint_student_v13", {
+      p_action: "mistake_reason",
+      p_data: { session_id: session.sessionId, position: pos, reason: reasonTag }
+    });
+    session.answeredMap[pos].mistake_reason = result.mistake_reason || practiceReasonCode(reasonTag);
+    if (activePractice === session) setStuStatus(`Tagged mistake: ${reasonTag}`);
+  } catch (err) {
+    if (activePractice === session) alert(err.message);
+  } finally {
+    session.reasonPending = false;
+    if (activePractice === session) {
+      renderPracticeQuestion();
+      if (session.finishRequested) { session.finishRequested = false; await finishPracticeSessionNow(); }
+    }
+  }
+}
+
+function stepPracticeIndex(delta) {
+  if (!activePractice || activePractice.answerPending || activePractice.reasonPending || activePractice.finishRequested || activePractice.finishing) return;
+  const nextIdx = activePractice.index + delta;
+  if (nextIdx < 0 || nextIdx >= activePractice.questions.length) return;
+  const pos = activePractice.questions[activePractice.index].question_position;
+  if (!activePractice.answeredMap[pos]) {
+    activePractice.dwellMs ||= {};
+    activePractice.dwellMs[pos] = (activePractice.dwellMs[pos] || 0) + Math.max(0, performance.now() - activePractice.qStartMs);
+  }
+  activePractice.index = nextIdx;
+  activePractice.qStartMs = performance.now();
+  renderPracticeQuestion();
+}
+
+function leavePracticeForMock(destination = "mocks") {
+  const s=activePractice; if (!s) return true;
+  if (s.answerPending || s.reasonPending || s.finishing || s.finishRequested || practiceLoadPending) return false;
+  if (!confirm(`Save practice and ${destination === "history" ? "exit to history" : "switch to mocks"}? Saved answers remain. Timed practice continues on the server.`)) return false;
+  persistPracticeDwell(s); savePosition("practice",s.sessionId,s.index); clearInterval(s.timerId); activePractice=null;
+  document.getElementById("practice-runner-card").classList.add("hidden");
+  document.getElementById("practice-setup-card").classList.remove("hidden");
+  return true;
+}
+function saveAndExitPractice() { if (leavePracticeForMock("history")) selectStudentSection("history"); }
+function switchPracticeToMocks() { if (leavePracticeForMock()) selectStudentSection("mocks"); }
+function confirmFinishPractice() {
+  if (!activePractice) return;
+  const answered = Object.keys(activePractice.answeredMap).length;
+  if (confirm(`Finish practice? Answered: ${answered}; remaining: ${Math.max(0,activePractice.questions.length-answered)}. Remaining questions will be skipped.`)) return finishPracticeSessionNow();
+}
+
+function practiceSummaryDetails(sum, session) {
+  const correct=Number(sum.correct)||0, wrong=Number(sum.incorrect)||0, skipped=Number(sum.skipped)||0;
+  const attempted=correct+wrong, total=attempted+skipped;
+  const reasons=new Map();
+  for(const q of Object.values(session.answeredMap)) if(q.is_correct===false && q.selected_answer!=null) {
+    const reason=q.mistake_reason || 'Not tagged'; reasons.set(reason,(reasons.get(reason)||0)+1);
+  }
+  const times = session.questions.map((q,i)=>{const v=session.answeredMap[q.question_position]?.recordedSeconds; return {position:i+1, seconds:v!=null && Number.isFinite(Number(v)) && Number(v)>=0 ? Number(v):null};});
+  const known=times.filter(t=>t.seconds!==null);
+  const timing=`<details><summary>Question-wise recorded answer time (${known.length}/${attempted} attempted questions with time)</summary><div>Total known time: ${known.reduce((a,t)=>a+t.seconds,0)}s · Average known time: ${known.length?(known.reduce((a,t)=>a+t.seconds,0)/known.length).toFixed(1)+'s':'Unavailable'}</div>${times.map(t=>`<div>Q${t.position}: ${t.seconds===null?'Not available / unanswered':t.seconds+'s'}</div>`).join('')}<div>Excludes unanswered dwell and time not returned by server.</div></details>`;
+  return `${timing}<div>Attempted: ${attempted}/${total} · Accuracy: ${attempted?(100*correct/attempted).toFixed(1)+'%':'Not attempted'} · Completion: ${total?(100*attempted/total).toFixed(1):'0'}%</div><h4 class="font-bold">Recorded mistake reasons</h4>${[...reasons].map(([k,v])=>`<div>${esc(k.replaceAll('_',' '))}: ${v}</div>`).join('') || '<div>No recorded mistake reasons.</div>'}`;
+}
+
+async function finishPracticeSessionNow() {
+  const session = activePractice;
+  if (!session || session.finishing) return;
+  if (session.answerPending || session.reasonPending) { session.finishRequested = true; return; }
+  session.finishing = true;
+  renderPracticeQuestion();
+  try {
+    const sum = await callStudentRpc("mockmint_student_v13", {
+      p_action: "complete_practice",
+      p_data: { session_id: session.sessionId }
+    });
+    if (activePractice !== session) return;
+    if (sum?.status !== "completed") throw new Error("Server did not confirm practice completion. Please retry.");
+    if (session.timerId) clearInterval(session.timerId);
+    try { sessionStorage.removeItem("mm-dwell:"+session.sessionId); } catch (_) {}
+    activePractice = null;
+    document.getElementById("practice-runner-card").classList.add("hidden");
+    document.getElementById("practice-setup-card").classList.remove("hidden");
+    const sc = document.getElementById("practice-summary-card");
+    sc.classList.remove("hidden");
+    sc.innerHTML = `
+      <div class="font-extrabold text-sm">Practice Session Summary</div>
+      <div>Correct: <strong>${Number(sum.correct || 0)}</strong> • Incorrect: <strong>${Number(sum.incorrect || 0)}</strong> • Skipped: <strong>${Number(sum.skipped || 0)}</strong></div>
+      ${practiceSummaryDetails(sum, session)}
+    `;
+    await refreshStudentDashboard();
+  } catch (err) {
+    alert(err.message);
+  } finally {
+    session.finishing = false;
+    if (activePractice === session) renderPracticeQuestion();
+  }
+}
+
+async function viewHistoricalMock(attemptId) {
+  const panel = document.getElementById("stu-history-solutions");
+  panel.classList.remove("hidden");
+  panel.textContent = "Loading saved solutions…";
+  try {
+    const res = await callStudentRpc("mockmint_student", {p_action:"historical_result",p_data:{attempt_id:attemptId}});
+    if (res.status !== "submitted") throw new Error("Only submitted attempts have solutions");
+    panel.innerHTML = historicalResultMarkup(res);
+    loadSolutionBookmarks(panel);
+    renderMathInContainer(panel);
+  } catch (err) { panel.textContent = err.message; }
+}
+function mockAnalysisMarkup(rows) {
+  const groups = field => {
+    const map = new Map();
+    for (const q of rows) {
+      const key = q[field] || "Not recorded";
+      const g = map.get(key) || {total:0, attempted:0, correct:0};
+      g.total++;
+      if (q.selected != null && q.selected !== "") { g.attempted++; if (q.selected === q.answer) g.correct++; }
+      map.set(key,g);
+    }
+    return [...map].map(([key,g]) => `<div>${esc(key)}: ${g.correct}/${g.total} correct · ${g.attempted ? (100*g.correct/g.attempted).toFixed(1)+"% accuracy" : "Not attempted"}</div>`).join("");
+  };
+  const validTimes = rows.filter(q=>q.time_spent_seconds != null && q.time_spent_seconds !== "" && Number.isFinite(Number(q.time_spent_seconds)) && Number(q.time_spent_seconds)>=0);
+  const seconds = validTimes.reduce((n,q)=>n+Number(q.time_spent_seconds),0);
+  return `<section class="border rounded-xl p-3 space-y-2"><h3 class="font-bold">Performance analysis</h3><div>Recorded question time: ${validTimes.length ? seconds+"s" : "Unavailable"} (${validTimes.length}/${rows.length} questions with recorded time). This is not total elapsed exam time.</div><div>Average recorded question time: ${validTimes.length ? (seconds/validTimes.length).toFixed(1)+"s" : "Unavailable"}</div><h4 class="font-bold">By topic</h4>${groups("topic")}<h4 class="font-bold">By difficulty</h4>${groups("difficulty")}</section>`;
+}
+function solutionBookmarkMarkup(id,pos) {
+  if (!/^[0-9a-f-]{36}$/i.test(id || '') || !Number.isInteger(Number(pos)) || Number(pos)<1) return '';
+  return `<button type="button" disabled data-solution-bookmark="${id}" data-position="${Number(pos)}" class="border rounded p-2" onclick="setSolutionBookmark(this)">Loading bookmark…</button>`;
+}
+async function loadSolutionBookmarks(root) {
+  for (const b of root.querySelectorAll('[data-solution-bookmark]')) {
+    try { const r=await callStudentRpc('mockmint_solution_bookmark',{p_attempt_id:b.dataset.solutionBookmark,p_position:Number(b.dataset.position)}); applySolutionBookmark(b,r); }
+    catch(e) { b.textContent='Bookmark unavailable'; b.title=e.message; }
+  }
+}
+function applySolutionBookmark(b,r) {
+  if(typeof r?.bookmarked !== 'boolean') throw Error('Bookmark not confirmed');
+  b.dataset.saved=String(r.bookmarked); b.textContent=r.bookmarked?'★ Remove bookmark':'☆ Bookmark'; b.disabled=false;
+}
+async function setSolutionBookmark(b) {
+  b.disabled=true;
+  try { const r=await callStudentRpc('mockmint_solution_bookmark',{p_attempt_id:b.dataset.solutionBookmark,p_position:Number(b.dataset.position),p_bookmarked:b.dataset.saved!=='true'}); applySolutionBookmark(b,r); }
+  catch(e) { b.disabled=false; setStuStatus('Bookmark failed: '+e.message); alert('Bookmark failed: '+e.message); }
+}
+function solutionOptions(content, selected, correct) {
+ const opts=content?.options;
+ if(!Array.isArray(opts)||opts.length!==4) return '<div>Historical options unavailable.</div>';
+ return opts.map((o,i)=>{const l='ABCD'[i], hi=content.options_hi?.[i], text=stuLang==='hi'&&hi?hi:stuLang==='both'&&hi&&hi!==o?`${o} / ${hi}`:o;return `<div class="p-2 border rounded ${l===correct?'border-emerald-600 text-emerald-700':l===selected?'border-rose-500 text-rose-700':''}">${l}. ${formatBilingualText(text)}${l===correct?' ✓ Correct':''}${l===selected?' • Selected':''}</div>`;}).join('');
+}
+function historicalResultMarkup(res) {
+  return `<h2 class="font-bold">${esc(res.title || "Mock")} — Saved solutions</h2><div>Score: ${esc(res.score)} / ${esc(res.total_marks)}</div>` + mockAnalysisMarkup(res.questions || []) + (res.questions || []).map(q => `<div class="border rounded-xl p-3 space-y-2"><div>Q${esc(q.position)} • Your answer: ${esc(q.selected ?? "—")} • Correct: ${esc(q.answer)} • Marks: ${esc(q.marks)} • Time: ${esc(q.time_spent_seconds)}s</div><div>${formatBilingualText(q.content)}</div>${solutionOptions(q.content,q.selected,q.answer)}<div>${formatBilingualText(q.explanation)}</div>${solutionBookmarkMarkup(res.attempt_id, q.position)}${reportButtonMarkup(res.attempt_id, q.position)}</div>`).join("");
+}
+
+async function loadStudentHistory() {
+  const [mHist, pHist] = await Promise.all([
+    callStudentRpc("mockmint_student", { p_action: "history", p_data: {} }).catch(() => []),
+    callStudentRpc("mockmint_learning", { p_action: "history", p_data: {} }).catch(() => [])
+  ]);
+
+  document.getElementById("stu-mock-history-list").innerHTML = (Array.isArray(mHist) && mHist.length ? mHist : [])
+    .map(a => `<div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 flex justify-between items-center">
+      <div><div class="font-bold">${esc(a.title || "Mock")}</div><div class="text-slate-500">${esc(friendlyLabel(a.status))} • ${new Date(a.started_at).toLocaleDateString()}</div></div>
+      <div class="font-mono font-extrabold text-teal-700">${a.marks_obtained ?? "—"} / ${a.total_marks ?? "—"}</div>${a.status === "submitted" && /^[0-9a-f-]{36}$/i.test(a.attempt_id) ? `<button class="border rounded p-2" onclick="viewHistoricalMock('${a.attempt_id}')">View solutions</button>` : ""}
+    </div>`).join("") || `<div class="text-slate-500">No mock attempts recorded yet.</div>`;
+
+  document.getElementById("stu-practice-history-list").innerHTML = (Array.isArray(pHist) && pHist.length ? pHist : [])
+    .map(s => `<div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 flex justify-between items-center">
+      <div><div class="font-bold">${esc(friendlyLabel(s.practice_type))}</div><div class="text-slate-500">${esc(friendlyLabel(s.status))} • ${new Date(s.started_at).toLocaleDateString()}</div></div>
+      <div class="font-mono font-bold">✓ ${Number(s.correct_count || 0)} / ${Number(s.total_questions || 25)}</div>${s.status === "in_progress" && /^[0-9a-f-]{36}$/i.test(s.session_id) ? `<button class="px-3 py-2 rounded border" onclick="resumePracticeSession('${s.session_id}')">Resume</button>` : ""}
+    </div>`).join("") || `<div class="text-slate-500">No practice sessions recorded yet.</div>`;
+}
+
+function activeFlashcardDeck() {
+  return buildDynamicFlashcards(window._latestRevisionLists || null, []);
+}
+
+function renderFlashcard() {
+  const deck = activeFlashcardDeck();
+  const card = deck[fcIndex % deck.length];
+  document.getElementById("fc-topic-label").textContent = card.topic;
+  document.getElementById("fc-side-label").textContent = fcFlipped ? "Answer / Formula • Tap to Flip" : "Prompt • Tap to Flip";
+  document.getElementById("fc-body-text").textContent = fcFlipped ? card.back : card.front;
+  document.getElementById("fc-sub-text").textContent = `Card ${(fcIndex % deck.length) + 1} of ${deck.length}`;
+  renderMathInContainer(document.getElementById("flashcard-stage"));
+}
+
+function flipCurrentFlashcard() {
+  fcFlipped = !fcFlipped;
+  renderFlashcard();
+}
+
+function cycleFlashcard(delta) {
+  const deck = activeFlashcardDeck();
+  fcIndex = (fcIndex + delta + deck.length) % deck.length;
+  fcFlipped = false;
+  renderFlashcard();
+}
+
+function generateNumericalVariation(kind) {
+  const box = document.getElementById("num-variation-box");
+  let promptHtml = "", ansDisplay = "", ansVal = "";
+  if (kind === "algebra_sq") {
+    const k = Math.floor(Math.random() * 6) + 3; // 3..8
+    const ans = k * k - 2;
+    ansVal = String(ans);
+    promptHtml = `If $x + \\frac{1}{x} = ${k}$, find $x^2 + \\frac{1}{x^2}$ (solve first, then reveal/check).`;
+    ansDisplay = `Verified Answer: $${k}^2 - 2 = ${ans}$`;
+  } else {
+    const a = (Math.floor(Math.random() * 4) + 2) * 5; // 10, 15, 20, 25
+    const b = (Math.floor(Math.random() * 4) + 2) * 5;
+    const net = Number((a + b + (a * b) / 100).toFixed(2));
+    ansVal = String(net);
+    promptHtml = `Successive increases of $+${a}\\%$ and $+${b}\\%$ (solve first, then reveal/check).`;
+    ansDisplay = `Verified Net Change: $+${net}\\%$`;
+  }
+  box.dataset.expectedAns = ansVal;
+  box.dataset.ansDisplay = ansDisplay;
+  box.innerHTML = `
+    <div class="mm-math-box font-bold">${promptHtml}</div>
+    <div class="flex flex-wrap gap-2 pt-1">
+      <input id="num-drill-input" type="text" placeholder="Enter your answer..." class="px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-mono w-36">
+      <button type="button" onclick="checkNumericalDrillAnswer()" class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold">Check Answer</button>
+      <button type="button" onclick="revealNumericalDrillSolution()" class="px-3 py-1 rounded-lg border border-slate-300 dark:border-slate-600 font-bold">Reveal Solution</button>
+    </div>
+    <div id="num-drill-feedback" class="pt-1 font-bold"></div>
+  `;
+  renderMathInContainer(box);
+}
+function checkNumericalDrillAnswer() {
+  const box = document.getElementById("num-variation-box");
+  const fb = document.getElementById("num-drill-feedback");
+  const val = (document.getElementById("num-drill-input")?.value || "").trim();
+  if (!box || !fb) return;
+  const ok = Number(val) === Number(box.dataset.expectedAns) && val !== "";
+  fb.className = "pt-1 font-bold " + (ok ? "text-emerald-700" : "text-rose-700");
+  fb.textContent = ok ? ("✓ Correct! " + (box.dataset.ansDisplay || "")) : ("✗ Try again or click Reveal Solution.");
+  renderMathInContainer(fb);
+}
+function revealNumericalDrillSolution() {
+  const box = document.getElementById("num-variation-box");
+  const fb = document.getElementById("num-drill-feedback");
+  if (!box || !fb) return;
+  fb.className = "pt-1 font-bold text-teal-700 dark:text-emerald-400";
+  fb.textContent = box.dataset.ansDisplay || "";
+  renderMathInContainer(fb);
+}
+
+async function loadMyBusiness(){
+ const ids=['my-subscriptions','my-tickets','my-reports'];
+ try{const d=await callStudentRpc('mockmint_business',{p_action:'my_account',p_data:{}});if(!stuSessionActive)return;
+ const card=(x)=>`<div class="p-3 rounded-xl border">${x}</div>`;
+ document.getElementById(ids[0]).innerHTML='<h3 class="font-bold">My subscriptions</h3>'+((d.subscriptions||[]).map(x=>card(`${esc(x.title||x.plan_code)} · ${esc(x.effective_status)}<br>Starts: ${esc(x.starts_at?new Date(x.starts_at).toLocaleString():'—')}<br>Expires: ${esc(x.expires_at?new Date(x.expires_at).toLocaleString():'—')}`)).join('')||'No subscriptions.');
+ document.getElementById(ids[1]).innerHTML='<h3 class="font-bold">Support history</h3>'+((d.tickets||[]).map(x=>card(`${esc(x.subject)} · ${esc(x.status)}<br>${esc(x.message)}<br>Reply: ${esc(x.reply||'Pending')}`)).join('')||'No tickets.');
+ document.getElementById(ids[2]).innerHTML='<h3 class="font-bold">Question reports</h3>'+((d.reports||[]).map(x=>card(`${esc(x.report_type)} · ${esc(x.status)}<br>${esc(x.description)}<br>Resolution: ${esc(x.resolution_notes||'Pending')}`)).join('')||'No reports.');
+ }catch(e){for(const id of ids)document.getElementById(id).textContent='Unable to load: '+e.message;}
+}
+async function handleRedeemCoupon(ev) {
+  ev.preventDefault();
+  const code = document.getElementById("stu-coupon-code").value.trim();
+  try {
+    const res = await callStudentRpc("mockmint_business", { p_action: "redeem", p_data: { code } });
+    document.getElementById("stu-coupon-result").textContent = `${res.plan}: ₹${(res.price_paise/100).toFixed(2)} → ₹${(res.quoted_paise/100).toFixed(2)}. ${res.activated ? "Subscription activated." : res.already_active ? "Subscription already active." : "Quote only; online payment unavailable."}`;
+    await loadMyBusiness();
+  } catch (err) {
+    document.getElementById("stu-coupon-result").textContent = "Error: " + err.message;
+  }
+}
+
+async function handleCreateTicket(ev) {
+  ev.preventDefault();
+  const subject = document.getElementById("stu-tkt-subject").value.trim();
+  const message = document.getElementById("stu-tkt-msg").value.trim();
+  try {
+    await callStudentRpc("mockmint_business", { p_action: "ticket", p_data: { subject, message } });
+    ev.target.reset();
+    document.getElementById("stu-tkt-status").textContent = "Support ticket submitted.";
+    await loadMyBusiness();
+  } catch (err) {
+    document.getElementById("stu-tkt-status").textContent = "Error: " + err.message;
+  }
+}
+
+function openSubmittedQuestionReport(attemptId, position) {
+  if (!/^[0-9a-f-]{36}$/i.test(attemptId) || !Number.isInteger(position) || position < 1 || reportSubmitting) return;
+  pendingReportContext = {source:"mock", attempt_id:attemptId, position};
+  showQuestionReportModal();
+}
+function reportButtonMarkup(attemptId, position) {
+  if (!/^[0-9a-f-]{36}$/i.test(attemptId || "") || !Number.isInteger(Number(position)) || Number(position)<1) return "";
+  return `<button type="button" class="border rounded p-2" onclick="openSubmittedQuestionReport('${attemptId}',${Number(position)})">Report question</button>`;
+}
+function openReportModalForCurrent(ctxType) {
+  if (reportSubmitting) return;
+  if (ctxType === "mock" && activeCbt) {
+    const q = activeCbt.questions[activeCbt.index];
+    pendingReportContext = {
+      source: "mock",
+      attempt_id: activeCbt.attemptId,
+      question_id: q.question_id,
+      question_version: q.question_version,
+      position: Number(q.question_position || q.position || activeCbt.index + 1)
+    };
+  } else if (ctxType === "practice" && activePractice) {
+    const q = activePractice.questions[activePractice.index];
+    pendingReportContext = {
+      source: "practice",
+      session_id: activePractice.sessionId,
+      question_id: q.question_id,
+      question_version: q.question_version,
+      position: Number(q.question_position || q.position || activePractice.index + 1)
+    };
+  } else {
+    return;
+  }
+  showQuestionReportModal();
+}
+function showQuestionReportModal() {
+  document.getElementById("stu-rep-notes").value = "";
+  const m = document.getElementById("stu-report-modal");
+  m.classList.remove("hidden");
+  m.classList.add("flex");
+}
+
+function closeReportModal() {
+  pendingReportContext = null;
+  const m = document.getElementById("stu-report-modal");
+  m.classList.add("hidden");
+  m.classList.remove("flex");
+}
+
+async function submitStudentQuestionReport() {
+  if (!pendingReportContext || reportSubmitting) return;
+  const context = pendingReportContext;
+  reportSubmitting = true;
+  const reason = document.getElementById("stu-rep-reason").value;
+  const notes = document.getElementById("stu-rep-notes").value.trim();
+  try {
+    const result = await callStudentRpc("mockmint_student_v13", {
+      p_action: "report",
+      p_data: {
+        ...context,
+        reason,
+        description: notes || reason
+      }
+    });
+    if (result?.accepted !== true) throw new Error("Server did not confirm report");
+    if (pendingReportContext !== context) return;
+    closeReportModal();
+    setStuStatus("Question report submitted.");
+    alert("Thank you. Your report has been logged for review.");
+  } catch (err) {
+    if (pendingReportContext === context) alert(err.message);
+  } finally { reportSubmitting = false; }
+}
+
+
+function deriveQuestionSolutionHint(enText, topic) {
+  const t = String(topic || "").toLowerCase();
+  const q = String(enText || "").toLowerCase();
+  if (/x\s*\+\s*1\/x/.test(q) || /algebra|identit/.test(t)) {
+    return "Key Formula: If x + 1/x = k, then x^2 + 1/x^2 = k^2 - 2 and x^3 + 1/x^3 = k^3 - 3k. Substitute k directly and verify sign.";
+  }
+  if (/percent|successive|discount|profit|loss/.test(q) || /percent|profit|loss/.test(t)) {
+    return "Key Relation: Successive rate changes a% and b% yield net change (a + b + ab/100)%; keep base price/principal consistent across steps.";
+  }
+  if (/triangle|circle|angle|radius|perimeter|area/.test(q) || /geometry|mensuration/.test(t)) {
+    return "Key Relation: Map given lengths/angles to right-triangle/chord/sector relations first; check units and exact vs. decimal form.";
+  }
+  return `Concept Focus (${topic || "General"}): Extract given quantities, write the governing relation/identity step by step, compute exact intermediate values, and cross-check against all four options.`;
+}
+
+function buildDynamicFlashcards(revisionData, topicsList) {
+  const cards = [...CONCEPT_FLASHCARDS];
+  const mistakeItems = Array.isArray(revisionData?.mistakes) ? revisionData.mistakes : [];
+  for (const m of mistakeItems.slice(0, 10)) {
+    const enText = String(m?.content?.en || "").trim();
+    const hiText = String(m?.content?.hi || "").trim();
+    if (enText) {
+      const misses = Number(m.incorrect_attempts || 1);
+      cards.push({
+        topic: `${m.topic || "General"} • ${misses}x Missed`,
+        front: `${enText}${hiText ? " | " + hiText : ""}`,
+        back: `${deriveQuestionSolutionHint(enText, m.topic)} (Missed ${misses} time(s); avg time: ${m.average_time_seconds != null ? Number(m.average_time_seconds) + "s" : "N/A"}).`
+      });
+    }
+  }
+  const slowItems = Array.isArray(revisionData?.slow) ? revisionData.slow : [];
+  for (const s of slowItems.slice(0, 5)) {
+    const enText = String(s?.content?.en || "").trim();
+    if (enText) {
+      cards.push({
+        topic: `${s.topic || "General"} • ${Number(s.average_time_seconds || 0)}s Pace`,
+        front: `Fast-solve prompt: ${enText}`,
+        back: `${deriveQuestionSolutionHint(enText, s.topic)} Target faster setup by simplifying expressions before expanding.`
+      });
+    }
+  }
+  return cards;
+}
+
+function launchTargetedPracticeFromWeakness(topic, typeId = null) {
+  selectStudentSection("practice");
+  const modeSel = document.getElementById("prac-mode-select");
+  const topicSel = document.getElementById("prac-topic-select");
+  if (modeSel) modeSel.value = typeId ? "type_wise" : "topic_wise";
+  if (topicSel && topic) {
+    const exists = Array.from(topicSel.options).some(o => o.value === topic);
+    if (!exists) {
+      const opt = document.createElement("option");
+      opt.value = topic;
+      opt.textContent = topic;
+      topicSel.appendChild(opt);
+    }
+    topicSel.value = topic;
+  }
+  void beginPracticeSession(typeId ? "type_wise" : "topic_wise", topic || "", "untimed_25", typeId, null);
+}
+
+window.addEventListener('load', async () => {
+ if (!sbStudent) return;
+ try {
+  const session=unwrapRpc(await sbStudent.auth.getSession())?.session;if(!session)return;
+  const user=unwrapRpc(await sbStudent.auth.getUser())?.user;if(!user?.id)throw Error('Authentication required');
+  stuSessionActive=true;
+  await callStudentRpc('mockmint_student',{p_action:'catalog',p_data:{}});
+  document.getElementById('student-auth-screen').classList.add('hidden');
+  document.getElementById('student-shell').classList.remove('hidden');
+  document.getElementById('stu-session-meta').textContent=`${user.email} • Live RPC Connected`;
+  selectStudentSection('dashboard');await refreshStudentDashboard();renderFlashcard();
+ }catch(e){await signOutStudentSession(e.message);}
+});
+(function initStudentTheme() {
+  try {
+    if (window.localStorage) {
+      if (localStorage.getItem("mockmint_stu_theme_v14") === "dark") {
+        document.documentElement.classList.add("dark");
+      }
+    }
+  } catch (_) {}
+})();
+</script>
+<script>
+window.addEventListener('load',()=>{if(typeof renderMathInElement!=='function')return;const options={delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false},{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}],ignoredTags:['script','noscript','style','textarea','pre','code','option','input'],ignoredClasses:['katex','katex-display'],throwOnError:false};const render=e=>{if(e instanceof Element&&!e.closest('.katex, .katex-display, textarea, pre, code, script, style, input, select'))try{renderMathInElement(e,options)}catch(_){}};render(document.body);const observer=new MutationObserver(records=>{observer.disconnect();for(const r of records){if(r.type==='characterData')render(r.target.parentElement);else for(const n of r.addedNodes)render(n.nodeType===3?n.parentElement:n);}observer.observe(document.body,{childList:true,subtree:true,characterData:true});});observer.observe(document.body,{childList:true,subtree:true,characterData:true});});
+</script>
+</body>
+</html>

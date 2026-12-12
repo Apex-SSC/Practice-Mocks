@@ -1,0 +1,2156 @@
+<!DOCTYPE html>
+<!-- MockMint Owner Studio · Phase 1–3 Unified Platform Build (Authoritative DB Contract: PostgreSQL 17.12 / Mock-Mint-Prod) -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MockMint Owner Studio · Fresh Mocks &amp; Untimed Topic Practice</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['Inter', 'system-ui', 'sans-serif'],
+          mono: ['JetBrains Mono', 'monospace'],
+        }
+      }
+    }
+  };
+</script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: 'Inter', system-ui, sans-serif; }
+  .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+  .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+  .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
+  .mm-math-box { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+  @media (max-width: 900px) {
+    aside#owner-sidebar.collapsed-mobile { transform: translateX(-100%); }
+    aside#owner-sidebar { transform: translateX(0); transition: transform 0.2s ease; }
+  }
+</style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col">
+
+<!-- ==================== AUTH & TOTP MFA GATE ==================== -->
+<div id="owner-session-check" class="min-h-screen flex items-center justify-center" role="status">Checking session…</div>
+<div id="owner-auth-screen" class="hidden min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-950 via-teal-950 to-slate-900 p-4">
+  <div class="w-full max-w-md bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-3xl p-7 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-5">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <span class="px-2.5 py-1 rounded-xl bg-emerald-400 text-slate-950 font-extrabold text-xs tracking-wider shadow">MINT</span>
+        <div>
+          <div class="text-base font-extrabold leading-tight">MockMint Owner Studio</div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">Fresh Mocks &amp; Untimed Topic Practice</div>
+        </div>
+      </div>
+      <button type="button" onclick="toggleTheme()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold" aria-label="Toggle theme">◐</button>
+    </div>
+
+    <div class="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-900 dark:text-emerald-200 space-y-1">
+      <div class="font-extrabold">Authenticated Owner Session Required</div>
+      <div>Verified owner role + AAL2 authenticator (TOTP) are enforced by PostgreSQL RPCs before any bank, mock, review, team, or business operation runs.</div>
+    </div>
+
+    <form id="owner-login-form" onsubmit="handleOwnerSignIn(event)" class="space-y-3.5">
+      <div>
+        <label for="owner-email" class="block text-xs font-bold mb-1">Owner Account Email</label>
+        <input id="owner-email" name="email" type="email" autocomplete="username" required value="mockmint.owner@gmail.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+      </div>
+      <div>
+        <label for="owner-password" class="block text-xs font-bold mb-1">Owner Password</label>
+        <input id="owner-password" name="password" type="password" autocomplete="current-password" required placeholder="Enter owner password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+      </div>
+      <button type="submit" id="btn-owner-signin" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow transition">
+        Sign In &amp; Verify Authenticator →
+      </button>
+    </form>
+
+    <div id="owner-auth-status" role="status" aria-live="polite" class="text-xs font-semibold text-rose-600 dark:text-rose-400 min-h-[1.25rem] whitespace-pre-wrap"></div>
+
+    <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
+      <a href="Student.html" class="font-bold text-teal-700 dark:text-teal-400 hover:underline">Open Student Studio →</a>
+      <span class="text-slate-400">Private Beta • Session Auto-Lock</span>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== AUTHENTICATED OWNER WORKSPACE SHELL ==================== -->
+<div id="owner-shell" class="hidden min-h-screen flex">
+  <!-- Collapsible Sidebar -->
+  <aside id="owner-sidebar" class="collapsed-mobile fixed lg:static inset-y-0 left-0 z-40 w-64 shrink-0 bg-slate-950 text-slate-200 flex flex-col border-r border-slate-800">
+    <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <span class="px-2.5 py-1 rounded-xl bg-emerald-400 text-slate-950 font-extrabold text-xs tracking-wider">MINT</span>
+        <div>
+          <div class="text-sm font-extrabold text-white leading-tight">MockMint</div>
+          <div class="text-[10px] text-emerald-300 font-semibold">Fresh Mocks &amp; Untimed Topic Practice</div>
+        </div>
+      </div>
+      <button type="button" onclick="toggleSidebar()" class="lg:hidden text-slate-400 hover:text-white text-sm font-bold" aria-label="Close navigation">✕</button>
+    </div>
+
+    <div class="p-3 space-y-1 flex-1 overflow-y-auto custom-scroll text-xs font-semibold">
+      <div class="px-3 pt-2 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Studio Workspace</div>
+      <button type="button" data-nav="overview" onclick="selectOwnerSection('overview')" class="owner-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left hover:bg-slate-800/80 transition">
+        <span>📊</span><span>Dashboard &amp; Health</span>
+      </button>
+      <button type="button" data-nav="catalog" onclick="selectOwnerSection('catalog')" class="owner-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left hover:bg-slate-800/80 transition">
+        <span>🏛️</span><span>Exams, Hierarchy &amp; Mocks</span>
+      </button>
+      <button type="button" data-nav="bank" onclick="selectOwnerSection('bank')" class="owner-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left hover:bg-slate-800/80 transition">
+        <span>✏️</span><span>Question Bank &amp; Editor</span>
+      </button>
+      <button type="button" data-nav="import" onclick="selectOwnerSection('import')" class="owner-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left hover:bg-slate-800/80 transition">
+        <span>📥</span><span>Bulk TXT Import</span>
+      </button>
+      <button type="button" data-nav="verification" onclick="selectOwnerSection('verification')" class="owner-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left hover:bg-slate-800/80 transition">
+        <span>✓</span><span>Source Verification</span>
+      </button>
+      <button type="button" data-nav="reports" onclick="selectOwnerSection('reports')" class="owner-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left hover:bg-slate-800/80 transition">
+        <span>🚩</span><span>Student Reports</span>
+      </button>
+
+      <div class="px-3 pt-4 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Operations &amp; Access</div>
+      <button type="button" data-nav="team" onclick="selectOwnerSection('team')" class="owner-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left hover:bg-slate-800/80 transition">
+        <span>👥</span><span>Team, Roles &amp; Tasks</span>
+      </button>
+      <button type="button" data-nav="business" onclick="selectOwnerSection('business')" class="owner-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left hover:bg-slate-800/80 transition">
+        <span>💼</span><span>Plans, Coupons &amp; Support</span>
+      </button>
+      <button type="button" data-nav="audit" onclick="selectOwnerSection('audit')" class="owner-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left hover:bg-slate-800/80 transition">
+        <span>🛡️</span><span>Audit Logs &amp; Security</span>
+      </button>
+    </div>
+
+    <div class="p-3 border-t border-slate-800 space-y-2 text-xs">
+      <a href="Student.html" class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-teal-950/70 hover:bg-teal-900/70 text-teal-200 font-bold">
+        <span>🎓 Student Studio</span>
+        <span>↗</span>
+      </a>
+      <button type="button" onclick="signOutOwnerSession('Signed out.')" class="w-full py-2 px-3 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 text-rose-200 font-bold text-left">
+        ↪ Lock &amp; Sign Out
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content Area -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <button type="button" onclick="toggleSidebar()" class="lg:hidden px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold" aria-label="Toggle sidebar">☰</button>
+        <div>
+          <h1 id="owner-top-title" class="text-sm sm:text-base font-extrabold">Dashboard &amp; Health</h1>
+          <p id="owner-session-meta" class="text-[11px] text-slate-500 dark:text-slate-400">Owner AAL2 Verified • Connected</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <span id="owner-live-status" role="status" aria-live="polite" class="text-xs font-semibold text-emerald-700 dark:text-emerald-300 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50">Ready</span>
+        <button type="button" onclick="refreshAllOwnerData()" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800">↻ Refresh</button>
+        <button type="button" onclick="toggleTheme()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold" aria-label="Toggle theme">◐</button>
+      </div>
+    </header>
+
+    <main class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6">
+
+      <!-- ==================== SECTION 1: OVERVIEW & HEALTH ==================== -->
+      <section id="sec-overview" class="owner-section space-y-6">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3" id="owner-bank-kpis"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-extrabold">Question Pipeline Distribution</h2>
+              <span class="text-[11px] text-slate-500">mockmint_bank_counts()</span>
+            </div>
+            <div id="owner-pipeline-bars" class="space-y-2.5"></div>
+          </div>
+
+          <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3">
+            <h2 class="text-sm font-extrabold">System &amp; Backend Contract Health</h2>
+            <div id="owner-diagnostics-list" class="space-y-2 text-xs"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SECTION 2: EXAMS, HIERARCHY & MOCKS ==================== -->
+      <section id="sec-catalog" class="owner-section hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Exam / Tier / Year / Shift Hierarchy Explorer -->
+          <div class="lg:col-span-12 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm font-extrabold">Exam / Tier / Year / Shift Hierarchy Explorer</h2>
+              <div class="flex flex-wrap gap-2 text-xs">
+                <select id="hier-exam-filter" onchange="renderHierarchyExplorer()" class="px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold"><option value="all">All Exams</option></select>
+                <select id="hier-stage-filter" onchange="renderHierarchyExplorer()" class="px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold"><option value="all">All Tiers/Stages</option></select>
+                <select id="hier-year-filter" onchange="renderHierarchyExplorer()" class="px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold"><option value="all">All Years</option></select>
+              </div>
+            </div>
+            <form id="taxonomy-form" onsubmit="saveTaxonomy(event)" class="flex flex-wrap gap-2"><input id="tax-exam" list="tax-form-exam" oninput="refreshTaxonomySuggestions()" required placeholder="Exam"><input id="tax-subject" list="tax-form-subject" oninput="refreshTaxonomySuggestions()" placeholder="Subject"><input id="tax-chapter" list="tax-form-chapter" oninput="refreshTaxonomySuggestions()" placeholder="Chapter"><input id="tax-topic" list="tax-form-topic" oninput="refreshTaxonomySuggestions()" placeholder="Topic"><button class="bg-teal-700 text-white rounded px-3">Save hierarchy path</button></form><button type="button" onclick="loadReleaseDiagnostics()">Database counts</button><pre id="release-diagnostics"></pre><div id="taxonomy-list" class="space-y-2"></div><div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700 space-y-2"><div class="flex items-center justify-between"><h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Merge History &amp; Safe Undo</h3><button type="button" onclick="loadMergeHistory()" class="px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-bold">↻ Refresh Merge History</button></div><div id="taxonomy-merge-history" class="space-y-1.5 text-xs"></div></div><datalist id="tax-form-exam"></datalist><datalist id="tax-form-subject"></datalist><datalist id="tax-form-chapter"></datalist><datalist id="tax-form-topic"></datalist><datalist id="tax-exams"></datalist><datalist id="tax-subjects"></datalist><datalist id="tax-chapters"></datalist><datalist id="tax-topics"></datalist><div id="owner-hierarchy-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"></div>
+          </div>
+</div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Create Mock Form -->
+          <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3">
+            <h2 class="text-sm font-extrabold">Create New Mock Test</h2>
+            <p class="text-[11px] text-slate-500">Creates a draft mock for review and publication.</p>
+            <form id="create-mock-form" onsubmit="handleCreateMock(event)" class="space-y-2.5 text-xs">
+              <div>
+                <label class="block font-bold mb-1">Mock Title</label>
+                <input type="text" id="cm-title" required placeholder="e.g., SSC CGL 2026 Tier-1 Shift 1" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block font-bold mb-1">Exam Name</label>
+                  <input type="text" id="cm-exam" list="tax-exams" required value="SSC CGL" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                </div>
+                <div>
+                  <label class="block font-bold mb-1">Stage / Tier</label>
+                  <input type="text" id="cm-stage" value="1" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="block font-bold mb-1">Exam Year</label>
+                  <input type="number" id="cm-year" value="2026" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                </div>
+                <div>
+                  <label class="block font-bold mb-1">Exam Date</label>
+                  <input type="date" id="cm-date" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                </div>
+                <div>
+                  <label class="block font-bold mb-1">Shift</label>
+                  <input type="text" id="cm-shift" placeholder="Shift 1" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="block font-bold mb-1">Duration (Min)</label>
+                  <input type="number" id="cm-duration" min="1" required value="25" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                </div>
+                <div>
+                  <label class="block font-bold mb-1">+Marks</label>
+                  <input type="number" step="0.01" id="cm-pos" required value="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                </div>
+                <div>
+                  <label class="block font-bold mb-1">-Marks</label>
+                  <input type="number" step="0.01" id="cm-neg" required value="0.5" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block font-bold mb-1">Access Type</label>
+                  <select id="cm-access" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                    <option value="free">Free</option>
+                    <option value="premium">Premium</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block font-bold mb-1">Plan Code (if Premium)</label>
+                  <input type="text" id="cm-plan" placeholder="PRO_PASS" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                </div>
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold">Create Draft Mock</button>
+            </form>
+          </div>
+
+          <!-- Mocks Review / Approval / Publication Queue -->
+          <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <h2 class="text-sm font-extrabold">Mocks &amp; Publication Gate</h2>
+              <select id="mock-status-filter" onchange="renderMocksQueue()" class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold">
+                <option value="all">All Statuses</option>
+                <option value="draft">Draft</option>
+                <option value="under_review">Under Review</option>
+                <option value="approved">Approved</option>
+                <option value="published">Published</option>
+              </select>
+            </div>
+            <div id="owner-mocks-list" class="space-y-2.5 max-h-[540px] overflow-y-auto custom-scroll"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SECTION 3: QUESTION BANK & VISUAL BILINGUAL EDITOR ==================== -->
+      <section id="sec-bank" class="owner-section hidden space-y-5">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-extrabold">Master Question Bank</h2>
+            <p class="text-xs text-slate-500">Search questions, edit bilingual content with live KaTeX preview, manage appearances, inspect up to 3 snapshots (original + latest 2), and transition status.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="search" id="bank-search-input" placeholder="Search code, subject, topic, EN/HI text..." class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs w-64">
+            <button type="button" onclick="loadBankQuestions(0)" class="px-3.5 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold">Search</button>
+          </div>
+        </div>
+
+        <div id="bank-questions-list" class="space-y-3"></div>
+
+        <div class="flex items-center justify-between text-xs">
+          <span id="bank-page-label" class="text-slate-500 font-semibold">Showing page 1</span>
+          <div class="flex gap-2">
+            <button type="button" id="btn-bank-prev" onclick="changeBankPage(-50)" class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 font-bold">← Previous</button>
+            <button type="button" id="btn-bank-next" onclick="changeBankPage(50)" class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 font-bold">Next →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SECTION 4: BULK TXT IMPORT & DEDUPLICATION ==================== -->
+      <section id="sec-import" class="owner-section hidden space-y-5">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-4">
+          <div>
+            <h2 class="text-sm font-extrabold">Multi-TXT / Shift Bulk Importer</h2>
+            <p class="text-xs text-slate-500">Supports normal <code>.txt</code> files or pasted text, <code>=== Mock Title ===</code> boundaries, <code>Q</code> prefix, <code>A-D</code> options, <code>ANS:</code>, bilingual <code>|</code> or <code>Hindi:</code>/<code>Explanation Hindi:</code>, and LaTeX. Exact duplicates sharing identical normalized content &amp; answer remap cleanly; option-reordered exact duplicates are mapped by the server; conflicting answers are blocked.</p>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <div><label class="block font-bold mb-1">Default Exam</label><input id="imp-exam" list="tax-exams" value="SSC CGL" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></div>
+            <div><label class="block font-bold mb-1">Default Stage/Tier</label><input id="imp-stage" value="1" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></div>
+            <div><label class="block font-bold mb-1">Exam Date (YYYY-MM-DD)</label><input id="imp-date" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></div>
+            <div><label class="block font-bold mb-1">Shift</label><input id="imp-shift" placeholder="Shift 1" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></div>
+            <div><label class="block font-bold mb-1">Default Subject</label><input id="imp-subject" value="Maths" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></div>
+            <div><label class="block font-bold mb-1">Duration (Min)</label><input id="imp-duration" type="number" value="25" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></div>
+            <div><label class="block font-bold mb-1">+Marks</label><input id="imp-pos" type="number" step="0.01" value="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></div>
+            <div><label class="block font-bold mb-1">-Marks</label><input id="imp-neg" type="number" step="0.01" value="0.5" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></div>
+          </div>
+
+          <div class="space-y-2">
+            <label class="block text-xs font-bold">Select .TXT File(s) or Paste Question Blocks</label>
+            <input type="file" id="imp-files" multiple accept=".txt" class="block w-full text-xs">
+            <textarea id="imp-paste" rows="6" placeholder="=== SSC CGL 2026 Shift 1 ===&#10;Q1. If $x + 1/x = 4$, find $x^2 + 1/x^2$. | यदि $x + 1/x = 4$ है, तो $x^2 + 1/x^2$ ज्ञात कीजिए।&#10;Subject: Maths&#10;Chapter: Algebra&#10;Topic: Identities&#10;Difficulty: easy&#10;A) 14 | 14&#10;B) 16 | 16&#10;C) 18 | 18&#10;D) 12 | 12&#10;ANS: A&#10;Explanation: $4^2 - 2 = 14$. | $4^2 - 2 = 14$।" class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono"></textarea>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="validateBulkImport()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold">1. Validate &amp; Check Duplicates</button>
+            <button type="button" id="btn-commit-bulk" onclick="commitBulkImport()" disabled class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-xs font-extrabold">2. Import Draft Mocks to DB</button>
+          </div>
+
+          <div id="bulk-validation-report" class="space-y-2 text-xs"></div><div id="duplicate-review-panel" class="space-y-2 text-xs"></div>
+        </div>
+      </section>
+
+      <!-- ==================== SECTION 5: SOURCE VERIFICATION ==================== -->
+      <section id="sec-verification" class="owner-section hidden space-y-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3">
+          <h2 class="text-sm font-extrabold">Source &amp; Solution Verification Gate</h2>
+          <p class="text-xs text-slate-500">Inspect every mock's question appearances, source metadata, version match, and review issues. Resolving requires a ≥15-character verification note and non-placeholder solution.</p>
+          <div class="flex flex-wrap gap-2 items-center">
+            <select id="verify-mock-select" onchange="loadVerificationMock()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold min-w-[260px]"></select>
+            <button type="button" onclick="loadVerificationMocks()" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold">↻ Refresh Mocks</button>
+          </div>
+          <div id="verify-items-list" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- ==================== SECTION 6: STUDENT QUESTION REPORTS ==================== -->
+      <section id="sec-reports" class="owner-section hidden space-y-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3">
+          <h2 class="text-sm font-extrabold">Student Submitted Question Reports</h2>
+          <p class="text-xs text-slate-500">Reviews reports logged through authenticated student RPCs.</p>
+          <div id="owner-reports-list" class="space-y-2.5 text-xs"></div>
+        </div>
+      </section>
+
+      <!-- ==================== SECTION 7: TEAM, PERMISSIONS & TASKS ==================== -->
+      <section id="sec-team" class="owner-section hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
+          <form onsubmit="handleTeamAction(event, 'add_employee')" class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-2.5">
+            <h3 class="font-extrabold text-sm">Assign Employee Role</h3>
+            <input type="text" id="emp-add-uid" required placeholder="Existing Auth User UUID" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono">
+            <button type="submit" class="w-full py-2 rounded-xl bg-blue-600 text-white font-bold">Grant Employee Role</button>
+          </form>
+
+          <form onsubmit="handleTeamAction(event, 'permission')" class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-2.5">
+            <h3 class="font-extrabold text-sm">Set Module Permission</h3>
+            <input type="text" id="perm-uid" required placeholder="Employee User UUID" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono">
+            <input type="text" id="perm-mod" required placeholder="Module (e.g., questions)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+            <input type="text" id="perm-act" required placeholder="Action (start, review, submit, edit)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+            <label class="flex items-center gap-2 font-bold"><input type="checkbox" id="perm-allowed" checked> Allowed</label>
+            <button type="submit" class="w-full py-2 rounded-xl bg-emerald-600 text-white font-bold">Save Permission</button>
+          </form>
+
+          <form onsubmit="handleTeamAction(event, 'task')" class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-2.5">
+            <h3 class="font-extrabold text-sm">Assign Task</h3>
+            <input type="text" id="task-uid" required placeholder="Active Employee UUID" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono">
+            <input type="text" id="task-title" required placeholder="Task title" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+            <input type="text" id="task-mod" required placeholder="Module name" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+            <input id="task-question-id" placeholder="Question UUID (for question review)" class="w-full px-3 py-2 rounded-xl border">
+            <button type="submit" class="w-full py-2 rounded-xl bg-indigo-600 text-white font-bold">Assign Task</button>
+          </form>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-2">
+          <h3 class="text-sm font-extrabold">Live Team &amp; Tasks Roster</h3>
+          <div id="owner-team-output" class="space-y-3 text-sm"></div>
+        </div>
+      </section>
+
+      <!-- ==================== SECTION 8: BUSINESS STUDIO (PLANS, COUPONS, GRANTS, TICKETS) ==================== -->
+      <section id="sec-business" class="owner-section hidden space-y-5">
+        <div id="biz-overview-kpis" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
+          <form onsubmit="handleBusinessAction(event, 'plan')" class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-2.5">
+            <h3 class="font-extrabold text-sm">Upsert Subscription Plan</h3>
+            <input id="plan-code" required placeholder="Plan code (e.g. PRO365)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 uppercase">
+            <input id="plan-title" required placeholder="Plan title" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+            <input id="plan-paise" type="number" min="0" required placeholder="Price in paise (e.g. 9900)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+            <input id="plan-days" type="number" min="1" max="3650" required placeholder="Duration days" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+            <button type="submit" class="w-full py-2 rounded-xl bg-blue-600 text-white font-bold">Save Plan</button>
+          </form>
+
+          <form onsubmit="handleBusinessAction(event, 'coupon')" class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-2.5">
+            <h3 class="font-extrabold text-sm">Create / Update Coupon</h3>
+            <input id="cpn-code" required placeholder="Coupon code" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 uppercase">
+            <input id="cpn-plan" required placeholder="Target plan code" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 uppercase">
+            <input id="cpn-pct" type="number" min="1" max="100" required placeholder="Discount %" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+            <input id="cpn-exp" type="datetime-local" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+            <button type="submit" class="w-full py-2 rounded-xl bg-emerald-600 text-white font-bold">Save Coupon</button>
+          </form>
+
+          <form onsubmit="handleBusinessAction(event, 'grant')" class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-2.5">
+            <h3 class="font-extrabold text-sm">Manual Subscription Grant</h3>
+<button type="button" onclick="inviteBetaStudent()" class="w-full py-2 rounded-xl border font-bold">Authorize confirmed student UUID</button>
+            <input id="grt-uid" required placeholder="Student UUID" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono">
+            <input id="grt-plan" required placeholder="Plan code" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 uppercase">
+            <button type="submit" class="w-full py-2 rounded-xl bg-indigo-600 text-white font-bold">Activate Subscription</button>
+          </form>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3">
+          <h3 class="text-sm font-extrabold">Support Tickets &amp; Business Records</h3>
+          <div id="biz-tickets-list" class="space-y-2 text-xs"></div>
+          <div id="biz-raw-json" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- ==================== SECTION 9: AUDIT LOGS & SECURITY POSTURE ==================== -->
+      <section id="sec-audit" class="owner-section hidden space-y-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3">
+          <h2 class="text-sm font-extrabold">Security Architecture &amp; Migration Readiness</h2>
+          <div class="text-xs space-y-1.5 text-slate-600 dark:text-slate-300">
+            <div>• <strong>Owner Auth &amp; MFA:</strong> Enforced via Supabase Auth + TOTP (<code>aal2</code>) + <code>public.mockmint_is_secure_owner()</code>.</div>
+            <div>• <strong>Private Schema Isolation:</strong> <code>mockmint_private.*</code> tables are not directly exposed to unauthenticated or arbitrary student queries; all actions route through <code>SECURITY DEFINER</code> RPCs with <code>SET search_path=''</code>.</div>
+            <div>• <strong>Migration status:</strong> See the deployment register for applied migrations; this panel does not independently verify migration status.</div>
+          </div>
+          <pre id="audit-log-box" class="p-3 rounded-xl bg-slate-950 text-emerald-300 text-xs font-mono whitespace-pre-wrap"></pre>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- ==================== VISUAL QUESTION EDITOR MODAL ==================== -->
+<div id="question-editor-modal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-xs items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-4xl w-full max-h-[92vh] overflow-y-auto custom-scroll p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4 text-xs">
+    <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+      <div>
+        <h3 id="qe-modal-title" class="text-base font-extrabold">Bilingual Question Editor</h3>
+        <p id="qe-modal-sub" class="text-slate-500 font-mono"></p>
+      </div>
+      <button type="button" onclick="closeQuestionEditor()" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold">✕ Close</button>
+    </div>
+
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+      <div><label class="block font-bold mb-1">Subject *</label><input id="qe-subject" list="tax-subjects" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></div>
+      <div><label class="block font-bold mb-1">Chapter *</label><input id="qe-chapter" list="tax-chapters" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></div>
+      <div><label class="block font-bold mb-1">Topic *</label><input id="qe-topic" list="tax-topics" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></div>
+      <div><label class="block font-bold mb-1">Difficulty *</label><select id="qe-difficulty" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"><option value="easy">easy</option><option value="medium">medium</option><option value="hard">hard</option></select></div>
+      <div><label class="block font-bold mb-1">Subtopic</label><input id="qe-subtopic" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></div>
+      <div><label class="block font-bold mb-1">Concept ID</label><input id="qe-concept" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></div>
+      <div><label class="block font-bold mb-1">Type ID</label><input id="qe-type" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></div>
+      <div><label class="block font-bold mb-1">Correct Answer *</label><select id="qe-ans" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold"><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select></div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div><label class="block font-bold mb-1">Question (English) *</label><textarea id="qe-en" rows="2" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea></div>
+      <div><label class="block font-bold mb-1">Question (Hindi)</label><textarea id="qe-hi" rows="2" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea></div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <div><label class="block font-bold mb-1">Option A (EN) *</label><input id="qe-opt-a" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></div>
+      <div><label class="block font-bold mb-1">Option A (HI)</label><input id="qe-opthi-a" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></div>
+      <div><label class="block font-bold mb-1">Option B (EN) *</label><input id="qe-opt-b" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></div>
+      <div><label class="block font-bold mb-1">Option B (HI)</label><input id="qe-opthi-b" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></div>
+      <div><label class="block font-bold mb-1">Option C (EN) *</label><input id="qe-opt-c" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></div>
+      <div><label class="block font-bold mb-1">Option C (HI)</label><input id="qe-opthi-c" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></div>
+      <div><label class="block font-bold mb-1">Option D (EN) *</label><input id="qe-opt-d" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></div>
+      <div><label class="block font-bold mb-1">Option D (HI)</label><input id="qe-opthi-d" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div><label class="block font-bold mb-1">Explanation (English)</label><textarea id="qe-exp-en" rows="2" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea></div>
+      <div><label class="block font-bold mb-1">Explanation (Hindi)</label><textarea id="qe-exp-hi" rows="2" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea></div>
+    </div>
+
+    <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-1">
+      <div class="font-extrabold text-[11px] uppercase tracking-wider text-slate-500">Live KaTeX Preview</div>
+      <div id="qe-katex-preview" class="mm-math-box whitespace-pre-wrap text-sm"></div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+      <div class="flex flex-wrap gap-2">
+        <button type="button" onclick="openQuestionHistoryPanel()" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-bold">Version History (Max 3)</button>
+        <button type="button" onclick="openQuestionAppearancesPanel()" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-bold">Exam Appearances</button>
+      </div>
+      <div class="flex gap-2">
+        <button type="button" onclick="closeQuestionEditor()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold">Cancel</button>
+        <button type="button" onclick="saveQuestionEditorChanges()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold">Save Changes</button>
+      </div>
+    </div>
+
+    <div id="qe-versions-panel" class="hidden p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-2"></div>
+    <div id="qe-appearances-panel" class="hidden p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-2"></div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = "https://tcjloughtxmogxcpqdqw.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_4e-HHb_3M3iBERWuzwRxDg_Agoeb19u";
+const EXPECTED_OWNER_UID = "72fd9ea0-05ec-4e27-9b45-7ceb503854f9";
+const SESSION_TIMEOUT_MS = 15 * 60 * 1000;
+
+const sbClient = window.supabase
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true, storage: window.sessionStorage, storageKey: "mockmint-test-owner-auth", detectSessionInUrl: false }
+    })
+  : null;
+
+let ownerSessionActive = false;
+let ownerGeneration = 0;
+let ownerLockTimer = null;
+const ownerActivityKey = 'mockmint-test-owner-last-activity';
+function armOwnerIdle(reset = false) {
+  if (!ownerSessionActive) return;
+  let last = Number(sessionStorage.getItem(ownerActivityKey) || 0);
+  if (!last || Date.now()-last >= SESSION_TIMEOUT_MS || last > Date.now()) { void signOutOwnerSession("Session locked after inactivity."); return; }
+  if (reset) { last = Date.now(); sessionStorage.setItem(ownerActivityKey, String(last)); }
+  clearTimeout(ownerLockTimer);
+  const remaining = SESSION_TIMEOUT_MS - (Date.now() - last);
+  if (!last || remaining <= 0) { void signOutOwnerSession('Session locked after 15 minutes of inactivity.'); return; }
+  ownerLockTimer = setTimeout(() => armOwnerIdle(false), remaining);
+}
+for (const event of ['pointerdown','keydown','input','wheel','touchstart']) document.addEventListener(event, e => { if(e.isTrusted) armOwnerIdle(true); }, {passive:true});
+document.addEventListener('visibilitychange',()=>armOwnerIdle(false));
+let ownerBusy = false;
+let bankOffset = 0;
+let currentBankRows = [];
+let editingQuestion = null;
+let parsedBulkGroups = [];
+let bulkParseIssues = [];
+let cachedMocksList = [];
+
+function esc(v) {
+  return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function setAuthMsg(msg) {
+  const el = document.getElementById("owner-auth-status");
+  if (el) el.textContent = msg || "";
+}
+
+function setLiveStatus(msg) {
+  const el = document.getElementById("owner-live-status");
+  if (el) el.textContent = msg || "Ready";
+}
+
+function toggleTheme() {
+  const isDark = document.documentElement.classList.toggle("dark");
+  try {
+    if (window.localStorage) { localStorage.setItem("mockmint_theme_v14", isDark ? "dark" : "light"); }
+  } catch (_) {}
+}
+
+function toggleSidebar() {
+  document.getElementById("owner-sidebar")?.classList.toggle("collapsed-mobile");
+}
+
+function safeRpcMessage(error) {
+  const message = String(error?.message || '');
+  const allowed = /^(Owner MFA required|Active employee with MFA required|Submitted attempt required|Active taxonomy path required|Source verification required for approval|Mock source verification required|Subscription already active|Invalid credentials)$/i;
+  if (allowed.test(message)) return message;
+  if (error?.code === 'P0002') return 'Requested item is unavailable or access is restricted.';
+  if (error?.code === '42501') return 'You do not have permission for this action.';
+  return 'Unable to complete this action. Please retry or contact support.';
+}
+function unwrapRpc(res) {
+  if (res?.error) throw new Error(safeRpcMessage(res.error));
+  return res?.data;
+}
+
+async function callOwnerRpc(fnName, args = {}) {
+  if (ownerSessionActive && Date.now()-Number(sessionStorage.getItem(ownerActivityKey)||0)>=SESSION_TIMEOUT_MS) await signOutOwnerSession("Session locked after inactivity.");
+  if (!ownerSessionActive || !sbClient) throw new Error("Owner session is locked.");
+  const res = await sbClient.rpc(fnName, args);
+  return unwrapRpc(res);
+}
+
+async function signOutOwnerSession(reason = "") {
+  ownerGeneration += 1;
+  ownerSessionActive = false;
+  sessionStorage.removeItem(ownerActivityKey);
+  editingQuestion = null;
+  if (ownerLockTimer) { clearTimeout(ownerLockTimer); ownerLockTimer = null; }
+  document.getElementById("owner-shell")?.classList.add("hidden");
+  document.getElementById("owner-auth-screen")?.classList.remove("hidden");
+  const pw = document.getElementById("owner-password");
+  if (pw) pw.value = "";
+  if (reason) setAuthMsg(reason);
+  if (sbClient) {
+    try { await sbClient.auth.signOut({ scope: "local" }); } catch (_) {}
+  }
+}
+
+function promptTotpCode(factorId, qrSvgOrUrl, secret, gen) {
+  return new Promise((resolve, reject) => {
+    const dlg = document.createElement("dialog");
+    dlg.className = "rounded-2xl p-6 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 max-w-sm w-full shadow-2xl space-y-4 text-xs";
+
+    const h = document.createElement("h2");
+    h.className = "text-base font-extrabold";
+    h.textContent = qrSvgOrUrl ? "Enroll Authenticator App" : "Authenticator Verification (AAL2)";
+    dlg.appendChild(h);
+
+    if (qrSvgOrUrl) {
+      if (/^data:image\/svg\+xml[;,]/.test(qrSvgOrUrl)) {
+        const img = document.createElement("img");
+        img.alt = "Authenticator QR Code";
+        img.src = qrSvgOrUrl;
+        img.className = "w-44 h-44 mx-auto";
+        dlg.appendChild(img);
+      }
+      const note = document.createElement("p");
+      note.className = "text-slate-500";
+      note.textContent = "Scan privately in your authenticator app. Never share the setup key.";
+      dlg.appendChild(note);
+
+      const revBtn = document.createElement("button");
+      revBtn.type = "button";
+      revBtn.className = "px-3 py-1.5 rounded-lg border border-slate-300 font-bold";
+      revBtn.textContent = "Show setup key";
+      const secretBox = document.createElement("p");
+      secretBox.className = "font-mono break-all text-emerald-700";
+      let hideTimer = null;
+      const hideSecret = () => {
+        secretBox.textContent = "";
+        revBtn.textContent = "Show setup key";
+        if (hideTimer) clearTimeout(hideTimer);
+      };
+      revBtn.onclick = () => {
+        if (secretBox.textContent) { hideSecret(); return; }
+        secretBox.textContent = secret || "";
+        revBtn.textContent = "Hide setup key";
+        hideTimer = setTimeout(hideSecret, 15000);
+      };
+      dlg.addEventListener("close", hideSecret);
+      dlg.append(revBtn, secretBox);
+    }
+
+    const form = document.createElement("form");
+    form.className = "space-y-3";
+    form.innerHTML = `
+      <label class="block font-bold">6-Digit Authenticator Code
+        <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono text-sm">
+      </label>
+      <div class="flex justify-end gap-2">
+        <button type="button" data-cancel class="px-3.5 py-2 rounded-xl border border-slate-300 font-bold">Cancel</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-extrabold">Verify</button>
+      </div>
+      <p role="status" class="text-rose-600 font-semibold"></p>
+    `;
+    dlg.appendChild(form);
+    document.body.appendChild(dlg);
+
+    let settled = false;
+    let verifying = false;
+    const cleanupCancel = () => {
+      if (!settled) { settled = true; reject(new Error("MFA verification cancelled.")); }
+      dlg.remove();
+    };
+    dlg.addEventListener("close", cleanupCancel);
+    dlg.addEventListener("cancel", e => { if (verifying) e.preventDefault(); });
+    form.querySelector("[data-cancel]").onclick = () => { if (!verifying) dlg.close(); };
+
+    form.onsubmit = async ev => {
+      ev.preventDefault();
+      if (verifying || gen !== ownerGeneration) return;
+      verifying = true;
+      const statusEl = form.querySelector("[role=status]");
+      try {
+        const code = form.elements.code.value.trim();
+        unwrapRpc(await sbClient.auth.mfa.challengeAndVerify({ factorId, code }));
+        if (gen !== ownerGeneration) throw new Error("Session superseded.");
+        settled = true;
+        dlg.close();
+        dlg.remove();
+        resolve();
+      } catch (err) {
+        statusEl.textContent = err?.message || "Invalid code. Try a fresh 6-digit code.";
+      } finally {
+        verifying = false;
+      }
+    };
+
+    dlg.showModal();
+  });
+}
+
+async function handleOwnerSignIn(ev) {
+  ev.preventDefault();
+  if (ownerBusy || !sbClient) return;
+  ownerBusy = true;
+  const gen = ++ownerGeneration;
+  const emailEl = document.getElementById("owner-email");
+  const passEl = document.getElementById("owner-password");
+  let enrolledFactorId = null;
+
+  try {
+    setAuthMsg("Signing in and verifying MFA…");
+    const email = emailEl.value.trim();
+    const password = passEl.value;
+    passEl.value = "";
+
+    const authData = unwrapRpc(await sbClient.auth.signInWithPassword({ email, password }));
+    if (gen !== ownerGeneration) throw new Error("Sign-in cancelled.");
+    if (authData?.user?.id !== EXPECTED_OWNER_UID) {
+      throw new Error("Authenticated user is not the authorized MockMint owner.");
+    }
+
+    const factorsRes = unwrapRpc(await sbClient.auth.mfa.listFactors());
+    const factors = Array.isArray(factorsRes?.all) ? factorsRes.all : [];
+    const verifiedTotp = factors.find(f => f.factor_type === "totp" && f.status === "verified");
+
+    if (verifiedTotp) {
+      await promptTotpCode(verifiedTotp.id, null, null, gen);
+    } else {
+      for (const stale of factors.filter(f => f.factor_type === "totp" && f.status === "unverified" && f.friendly_name === "MockMint owner")) {
+        unwrapRpc(await sbClient.auth.mfa.unenroll({ factorId: stale.id }));
+      }
+      if (gen !== ownerGeneration) throw new Error("Sign-in cancelled.");
+      const enrolled = unwrapRpc(await sbClient.auth.mfa.enroll({ factorType: "totp", friendlyName: "MockMint owner" }));
+      enrolledFactorId = enrolled.id;
+      await promptTotpCode(enrolled.id, enrolled.totp?.qr_code, enrolled.totp?.secret, gen);
+      enrolledFactorId = null;
+    }
+
+    const aal = unwrapRpc(await sbClient.auth.mfa.getAuthenticatorAssuranceLevel());
+    if (aal?.currentLevel !== "aal2") throw new Error("AAL2 authenticator assurance level is required.");
+
+    const isOwner = unwrapRpc(await sbClient.rpc("mockmint_is_secure_owner"));
+    if (isOwner !== true || gen !== ownerGeneration) throw new Error("Database owner check denied.");
+
+    ownerSessionActive = true;
+    setAuthMsg("");
+    document.getElementById("owner-auth-screen").classList.add("hidden");
+    document.getElementById("owner-shell").classList.remove("hidden");
+    document.getElementById("owner-session-meta").textContent = `${email} • AAL2 Verified`;
+
+    sessionStorage.setItem(ownerActivityKey, String(Date.now()));
+    armOwnerIdle(false);
+
+    selectOwnerSection("overview");
+    await refreshAllOwnerData();
+  } catch (err) {
+    if (enrolledFactorId && sbClient) {
+      try {
+        const fRes = await sbClient.auth.mfa.listFactors();
+        const found = (fRes?.data?.all || []).find(x => x.id === enrolledFactorId && x.status === "unverified");
+        if (found) await sbClient.auth.mfa.unenroll({ factorId: enrolledFactorId });
+      } catch (_) {}
+    }
+    await signOutOwnerSession("Owner login failed: " + (err?.message || "Unknown error"));
+  } finally {
+    ownerBusy = false;
+  }
+}
+
+function selectOwnerSection(secKey) {
+  const titles = {
+    overview: "Dashboard & Health",
+    catalog: "Exams, Hierarchy & Mocks",
+    bank: "Question Bank & Visual Editor",
+    import: "Bulk TXT Import & Deduplication",
+    verification: "Source & Solution Verification",
+    reports: "Student Question Reports",
+    team: "Team, Permissions & Tasks",
+    business: "Plans, Coupons & Support",
+    audit: "Audit Logs & Security Posture"
+  };
+  document.getElementById("owner-top-title").textContent = titles[secKey] || "Owner Studio";
+  document.querySelectorAll(".owner-section").forEach(s => s.classList.add("hidden"));
+  document.getElementById("sec-" + secKey)?.classList.remove("hidden");
+  document.querySelectorAll(".owner-nav-btn").forEach(b => {
+    const active = b.dataset.nav === secKey;
+    b.classList.toggle("bg-emerald-500/20", active);
+    b.classList.toggle("text-emerald-300", active);
+  });
+  document.getElementById("owner-sidebar")?.classList.add("collapsed-mobile");
+
+  if (secKey === "bank") loadBankQuestions(bankOffset);
+  if (secKey === "verification") loadVerificationMocks();
+  if (secKey === "team") loadTeamWorkspace();
+  if (secKey === "audit") loadReleaseAudit();
+  if (secKey === "business") { loadBusinessWorkspace(); loadReleaseAudit(); }
+  if (secKey === "catalog") { loadMocksList(); loadHierarchyExplorerData(); loadTaxonomy(); }
+  if (secKey === "reports") loadOwnerStudentReports();
+}
+
+async function refreshAllOwnerData() {
+  if (!ownerSessionActive) return;
+  setLiveStatus("Syncing…");
+  try {
+    const counts = await callOwnerRpc("mockmint_bank_counts");
+    renderOverviewCounts(counts || {});
+    await loadMocksList();
+    setLiveStatus("Data synchronized");
+  } catch (err) {
+    setLiveStatus("RPC Error");
+    renderDiagnostics([err?.message || "Unable to load live RPC data."]);
+  }
+}
+
+function renderOverviewCounts(counts) {
+  const stages = ["draft", "under_review", "approved", "published", "archived"];
+  const total = stages.reduce((acc, k) => acc + Number(counts[k] || 0), 0);
+  const kpiEl = document.getElementById("owner-bank-kpis");
+  const barEl = document.getElementById("owner-pipeline-bars");
+  if (!kpiEl || !barEl) return;
+
+  const cards = [["total", total], ...stages.map(s => [s, Number(counts[s] || 0)])];
+  kpiEl.innerHTML = cards.map(([label, val]) => `
+    <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+      <div class="text-2xl font-extrabold text-emerald-700 dark:text-emerald-400">${val}</div>
+      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mt-1">${esc(label.replace("_", " "))}</div>
+    </div>
+  `).join("");
+
+  barEl.innerHTML = stages.map(st => {
+    const n = Number(counts[st] || 0);
+    const pct = total > 0 ? Math.round((n / total) * 100) : 0;
+    return `
+      <div class="space-y-1 text-xs">
+        <div class="flex justify-between font-bold"><span>${esc(st.replace("_", " "))}</span><span>${n} (${pct}%)</span></div>
+        <div class="h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+          <div class="h-full bg-emerald-600" style="width:${pct}%"></div>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  renderDiagnostics([
+    "Supabase client: initialized with publishable key (no service role keys).",
+    "KaTeX renderer: " + (typeof window.katex !== "undefined" ? "loaded" : "deferred/CDN pending"),
+    "Total bank records reported by mockmint_bank_counts(): " + total
+  ]);
+}
+
+function renderDiagnostics(items) {
+  const el = document.getElementById("owner-diagnostics-list");
+  if (!el) return;
+  el.innerHTML = items.map(x => `<div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">${esc(x)}</div>`).join("");
+}
+
+async function loadMocksList() {
+  const data = await callOwnerRpc("mockmint_owner_mock_v14", { p_action: "list", p_data: {} });
+  cachedMocksList = Array.isArray(data) ? data : [];
+  renderMocksQueue();
+}
+
+function renderMocksQueue() {
+  const filter = document.getElementById("mock-status-filter")?.value || "all";
+  const el = document.getElementById("owner-mocks-list");
+  if (!el) return;
+  const list = filter === "all" ? cachedMocksList : cachedMocksList.filter(m => m.status === filter);
+  if (!list.length) {
+    el.innerHTML = `<div class="p-6 text-center text-xs text-slate-500 border border-dashed rounded-2xl">No mocks in this status filter.</div>`;
+    return;
+  }
+
+  el.innerHTML = list.map(m => {
+    const nextMap = {
+      draft: ["review", "Submit for Review"],
+      under_review: ["approve", "Approve Mock"],
+      approved: ["publish", "Publish Mock"]
+    };
+    const nextAction = nextMap[m.status];
+    return `
+      <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 space-y-2 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="px-2 py-0.5 rounded-full font-extrabold uppercase text-[10px] bg-slate-200 dark:bg-slate-700">${esc(m.status)}</span>
+            <span class="font-extrabold text-sm ml-1.5">${esc(m.title)}</span>
+          </div>
+          <span class="font-mono text-slate-500">${Number(m.count || 0)} Qs</span>
+        </div>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button type="button" onclick="inspectMockQuestions('${esc(m.mock_id)}', this)" class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 font-bold">Inspect Questions</button>
+          ${m.status !== "archived" ? `<button type="button" onclick="toggleMockSettingsEditor('${esc(m.mock_id)}', this)" class="px-3 py-1.5 rounded-lg border border-blue-300 text-blue-700 dark:text-blue-300 font-bold">Mock Settings</button>` : ""}
+          ${m.status === "published" ? `<button onclick="ownerMockAction('${esc(m.mock_id)}','unpublish')">Unpublish</button>` : ""}
+          ${m.status !== "archived" ? `<button onclick="ownerMockAction('${esc(m.mock_id)}','archive')">Archive</button>` : ""}
+          ${nextAction ? `<button type="button" onclick="transitionMockStatus('${esc(m.mock_id)}', '${nextAction[0]}', '${nextAction[1]}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-extrabold">${nextAction[1]}</button>` : ""}
+        </div>
+        <div class="mock-settings-panel hidden pt-2 border-t border-slate-200 dark:border-slate-700 grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <label>Title<input data-ms-title value="${esc(m.title)}" class="w-full border rounded px-2 py-1"></label>
+<label>Exam<input data-ms-exam_name value="${esc(m.exam_name)}" class="w-full border rounded px-2 py-1"></label>
+<label>Stage<input data-ms-exam_stage value="${esc(m.exam_stage)}" class="w-full border rounded px-2 py-1"></label>
+<label>Year<input data-ms-exam_year value="${esc(m.exam_year)}" class="w-full border rounded px-2 py-1"></label>
+<label>Date<input data-ms-exam_date value="${esc(m.exam_date)}" class="w-full border rounded px-2 py-1"></label>
+<label>Shift<input data-ms-shift value="${esc(m.shift)}" class="w-full border rounded px-2 py-1"></label>
+<label>Plan code<input data-ms-required_plan_code value="${esc(m.required_plan_code)}" class="w-full border rounded px-2 py-1"></label>
+<label>Access<select data-ms-access_type><option value="free" ${m.access_type === "free" ? "selected" : ""}>Free</option><option value="premium" ${m.access_type === "premium" ? "selected" : ""}>Premium</option></select></label>
+<label>Duration (minutes)<input data-ms-dur placeholder="Duration (min)" type="number" value="${Number(m.duration_minutes || 25)}" class="px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"></label>
+          <label>Positive marks<input data-ms-pos placeholder="+Marks" type="number" step="0.01" value="${Number(m.marks_correct ?? 2)}" class="px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"></label>
+          <label>Negative marks (deduction)<input data-ms-neg placeholder="-Marks" type="number" step="0.01" value="${Number(m.marks_incorrect ?? 0.5)}" class="px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"></label>
+          <button type="button" onclick="saveMockSettingsInline('${esc(m.mock_id)}', this)" class="px-2.5 py-1 rounded bg-blue-600 text-white font-bold">Save settings</button>
+        </div>
+        <div class="mock-inspect-panel hidden pt-2 border-t border-slate-200 dark:border-slate-700 space-y-1.5"></div>
+      </div>
+    `;
+  }).join("");
+}
+
+async function handleCreateMock(ev) {
+  ev.preventDefault();
+  setLiveStatus("Creating draft mock…");
+  try {
+    const date=document.getElementById('cm-date').value,year=document.getElementById('cm-year').value;
+    if(date&&(!validExamDate(date)||(year&&Number(year)!==Number(date.slice(0,4)))))throw Error('Exam date and year must be valid and consistent');
+    await callOwnerRpc("mockmint_create_draft_fixed", {
+      p_action: "create_mock",
+      p_data: {
+        title: document.getElementById("cm-title").value.trim(),
+        exam_name: document.getElementById("cm-exam").value.trim(),
+        exam_stage: document.getElementById("cm-stage").value.trim() || null,
+        exam_year: Number(document.getElementById("cm-year").value) || null,
+        exam_date: document.getElementById("cm-date").value || null,
+        shift: document.getElementById("cm-shift").value.trim() || null,
+        duration: Number(document.getElementById("cm-duration").value),
+        positive: Number(document.getElementById("cm-pos").value),
+        negative: Number(document.getElementById("cm-neg").value),
+        access_type: document.getElementById("cm-access").value,
+        required_plan_code: document.getElementById("cm-plan").value.trim() || null
+      }
+    });
+    document.getElementById("create-mock-form").reset();
+    await loadMocksList();
+    setLiveStatus("Draft mock created.");
+  } catch (err) {
+    setLiveStatus("Create failed");
+    alert(err.message);
+  }
+}
+
+async function inspectMockQuestions(mockId, btnEl) {
+  const panel = btnEl.parentElement.parentElement.querySelector(".mock-inspect-panel");
+  if (!panel) return;
+  if (!panel.classList.contains("hidden")) { panel.classList.add("hidden"); return; }
+  const rows = await callOwnerRpc("mockmint_bulk_v9", { p_action: "inspect", p_data: { mock_id: mockId } });
+  panel.innerHTML = (rows || []).map((q, idx) => `
+    <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+      <div class="font-mono font-bold">Q${idx + 1} • ${esc(q.question_code)} • ${esc(q.status)}${q.issue ? " • Issue: " + esc(q.issue) : ""}</div>
+      <div class="mt-1 font-semibold">${esc(q.content?.en || "")}</div>
+      ${q.content?.hi ? `<div class="text-slate-500">${esc(q.content.hi)}</div>` : ""}
+      <div class="text-emerald-700 font-bold mt-1">Ans: ${esc(q.correct_answer)}</div>
+    </div>
+  `).join("") || "<div class='text-slate-500'>No questions linked to this mock yet.</div>";
+  const mock = cachedMocksList.find(m=>m.mock_id===mockId);
+  if (["draft","under_review"].includes(mock?.status)) {
+    const order = await callOwnerRpc("mockmint_owner_mock_v14", {p_action:"inspect_order",p_data:{mock_id:mockId}});
+    const list=document.createElement("div");
+    for(const q of order){const row=document.createElement("div");row.dataset.qid=q.question_id;const label=document.createElement("span");label.textContent=q.question_code+" — "+(q.content?.en||"").slice(0,90);row.append(label);for(const delta of [-1,1]){const b=document.createElement("button");b.textContent=delta===-1?" ↑ ":" ↓ ";b.onclick=()=>{const sibling=delta===-1?row.previousElementSibling:row.nextElementSibling;if(sibling)list.insertBefore(delta===-1?row:sibling,delta===-1?sibling:row);};row.append(b);}list.append(row);}
+    panel.append(list);const save=document.createElement("button");save.textContent="Save question order";save.onclick=async()=>{try{await callOwnerRpc("mockmint_owner_mock_v14",{p_action:"reorder_questions",p_data:{mock_id:mockId,order:Array.from(list.children).map((r,i)=>({question_id:r.dataset.qid,position:i+1}))}});await loadMocksList();}catch(e){alert(e.message);}};panel.append(save);
+  }
+  panel.classList.remove("hidden");
+}
+
+async function ownerMockAction(mockId,action){if(!confirm(action+" this mock?"))return;try{await callOwnerRpc("mockmint_owner_mock_v14",{p_action:action,p_data:{mock_id:mockId}});await refreshAllOwnerData();}catch(e){alert(e.message);}}
+
+async function transitionMockStatus(mockId, action, label) {
+  if (!window.confirm(`Confirm "${label}" for this mock? Server verification and approval rules apply.`)) return;
+  try {
+    await callOwnerRpc("mockmint_bulk_v9", { p_action: action, p_data: { mock_id: mockId } });
+    await refreshAllOwnerData();
+    setLiveStatus(`Mock updated: ${action}`);
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+async function changeBankPage(delta) {
+  bankOffset = Math.max(0, bankOffset + delta);
+  await loadBankQuestions(bankOffset);
+}
+
+async function loadBankQuestions(offset = 0) {
+  bankOffset = Math.max(0, offset);
+  const search = document.getElementById("bank-search-input")?.value.trim() || "";
+  const rows = await callOwnerRpc("mockmint_bank_list", { p_search: search, p_offset: bankOffset });
+  currentBankRows = Array.isArray(rows) ? rows : [];
+  const listEl = document.getElementById("bank-questions-list");
+  document.getElementById("bank-page-label").textContent = `Offset ${bankOffset} • ${currentBankRows.length} returned`;
+  document.getElementById("btn-bank-prev").disabled = bankOffset === 0;
+
+  if (!currentBankRows.length) {
+    listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-500 bg-white dark:bg-slate-900 rounded-2xl border">No matching questions found in mockmint_private.questions.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = currentBankRows.map((q, idx) => {
+    const transActions = ({
+      draft: ["review", "archive"],
+      under_review: ["approve", "return"],
+      approved: ["publish", "archive"],
+      published: ["archive"]
+    }[q.status] || []);
+
+    return `
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="font-mono font-bold text-teal-700 dark:text-teal-400">${esc(q.question_code)} • v${Number(q.version)} • <span class="uppercase">${esc(q.status)}</span></div>
+          <div class="text-slate-500">${esc(q.subject)} / ${esc(q.chapter)} / ${esc(q.topic)} • ${esc(q.difficulty)}</div>
+        </div>
+        <div class="text-sm font-semibold">${esc(q.content?.en || "")}</div>
+        ${q.content?.hi ? `<div class="text-slate-600 dark:text-slate-300">${esc(q.content.hi)}</div>` : ""}
+        <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <button type="button" onclick="openQuestionEditorByIndex(${idx})" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white font-bold">Edit Question</button>
+          ${transActions.map(act => `<button type="button" onclick="transitionQuestion('${esc(q.question_id)}', ${Number(q.version)}, '${act}')" class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 font-bold uppercase">${act}</button>`).join("")}
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function updateQuestionEditorPreview() {
+  const en = document.getElementById("qe-en").value;
+  const hi = document.getElementById("qe-hi").value;
+  const opts = ["a", "b", "c", "d"].map((k, i) => `${"ABCD"[i]}. ${document.getElementById("qe-opt-" + k).value}`);
+  const expEn = document.getElementById("qe-exp-en").value;
+  const expHi = document.getElementById("qe-exp-hi").value;
+  const prev = document.getElementById("qe-katex-preview");
+  prev.textContent = [en, hi, ...opts, "Ans: " + document.getElementById("qe-ans").value, expEn, expHi].filter(Boolean).join("\n");
+  if (typeof window.renderMathInElement === "function") {
+    try {
+      window.renderMathInElement(prev, {
+        delimiters: [
+          { left: "$$", right: "$$", display: true },
+          { left: "$", right: "$", display: false },
+          { left: "\\(", right: "\\)", display: false }
+        ],
+        throwOnError: false
+      });
+    } catch (_) {}
+  }
+}
+
+function openQuestionEditorByIndex(idx) {
+  const q = currentBankRows[idx];
+  if (!q) return;
+  editingQuestion = q;
+  document.getElementById("qe-modal-title").textContent = `Edit Question • ${q.question_code}`;
+  document.getElementById("qe-modal-sub").textContent = `ID: ${q.question_id} | Current Version: ${q.version} | Status: ${q.status}`;
+  document.getElementById("qe-subject").value = q.subject || "";
+  document.getElementById("qe-chapter").value = q.chapter || "";
+  document.getElementById("qe-topic").value = q.topic || "";
+  document.getElementById("qe-difficulty").value = q.difficulty || "medium";
+  document.getElementById("qe-subtopic").value = q.subtopic || "";
+  document.getElementById("qe-concept").value = q.concept_id || "";
+  document.getElementById("qe-type").value = q.type_id || "";
+  document.getElementById("qe-ans").value = q.correct_answer || "A";
+  document.getElementById("qe-en").value = q.content?.en || "";
+  document.getElementById("qe-hi").value = q.content?.hi || "";
+  const opts = Array.isArray(q.content?.options) ? q.content.options : ["", "", "", ""];
+  const optsHi = Array.isArray(q.content?.options_hi) ? q.content.options_hi : ["", "", "", ""];
+  ["a", "b", "c", "d"].forEach((k, i) => {
+    document.getElementById("qe-opt-" + k).value = opts[i] || "";
+    document.getElementById("qe-opthi-" + k).value = optsHi[i] || "";
+  });
+  document.getElementById("qe-exp-en").value = q.explanation?.en || "";
+  document.getElementById("qe-exp-hi").value = q.explanation?.hi || "";
+  document.getElementById("qe-versions-panel").classList.add("hidden");
+
+  ["qe-en", "qe-hi", "qe-opt-a", "qe-opt-b", "qe-opt-c", "qe-opt-d", "qe-ans", "qe-exp-en", "qe-exp-hi"].forEach(id => {
+    document.getElementById(id).oninput = updateQuestionEditorPreview;
+  });
+  updateQuestionEditorPreview();
+  const modal = document.getElementById("question-editor-modal");
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+}
+
+function closeQuestionEditor() {
+  editingQuestion = null;
+  const modal = document.getElementById("question-editor-modal");
+  modal.classList.add("hidden");
+  modal.classList.remove("flex");
+}
+
+async function saveQuestionEditorChanges() {
+  if (!editingQuestion) return;
+  const options = ["a", "b", "c", "d"].map(k => document.getElementById("qe-opt-" + k).value.trim());
+  const enText = document.getElementById("qe-en").value.trim();
+  if (!enText || options.some(o => !o)) {
+    alert("English question text and all 4 options are required.");
+    return;
+  }
+  const hiOpts = ["a", "b", "c", "d"].map(k => document.getElementById("qe-opthi-" + k).value.trim());
+  const hiText = document.getElementById("qe-hi").value.trim();
+  const expEn = document.getElementById("qe-exp-en").value.trim();
+  const expHi = document.getElementById("qe-exp-hi").value.trim();
+
+  const content = {
+    ...(editingQuestion.content || {}),
+    en: enText,
+    options
+  };
+  if (hiText || Object.prototype.hasOwnProperty.call(editingQuestion.content || {}, "hi")) {
+    content.hi = hiText;
+  }
+  if (hiOpts.some(Boolean) || Object.prototype.hasOwnProperty.call(editingQuestion.content || {}, "options_hi")) {
+    content.options_hi = hiOpts;
+  }
+
+  const explanation = {
+    ...(editingQuestion.explanation || {}),
+    en: expEn
+  };
+  if (expHi || (editingQuestion.explanation && Object.prototype.hasOwnProperty.call(editingQuestion.explanation, "hi"))) {
+    explanation.hi = expHi;
+  }
+
+  const pRow = {
+    subject: document.getElementById("qe-subject").value.trim(),
+    chapter: document.getElementById("qe-chapter").value.trim(),
+    topic: document.getElementById("qe-topic").value.trim(),
+    subtopic: document.getElementById("qe-subtopic").value.trim() || null,
+    concept_id: document.getElementById("qe-concept").value.trim() || null,
+    type_id: document.getElementById("qe-type").value.trim() || null,
+    difficulty: document.getElementById("qe-difficulty").value,
+    content,
+    correct_answer: document.getElementById("qe-ans").value,
+    explanation
+  };
+
+  try {
+    const out = await callOwnerRpc("mockmint_bank_edit", {
+      p_id: editingQuestion.question_id,
+      p_version: editingQuestion.version,
+      p_row: pRow
+    });
+    closeQuestionEditor();
+    await loadBankQuestions(bankOffset);
+    setLiveStatus(out?.unchanged ? "No changes detected (no new version created)." : "Question saved as new draft version.");
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+async function openQuestionHistoryPanel() {
+  if (!editingQuestion) return;
+  const panel = document.getElementById("qe-versions-panel");
+  const hist = await callOwnerRpc("mockmint_bank_history", { p_id: editingQuestion.question_id });
+  window._qeVersionSnapshots = Array.isArray(hist) ? hist.map(x => x.snapshot || {}) : [];
+  panel.innerHTML = (Array.isArray(hist) && hist.length ? hist : []).map((v, idx) => `
+    <div class="flex items-center justify-between gap-2 py-1.5 border-b border-slate-200 dark:border-slate-700 last:border-0">
+      <span><strong>${esc(v.snapshot_type)}</strong> • v${esc(v.version_number)} • ${esc(v.change_reason || "")}</span>
+      <button type="button" onclick="restoreQuestionSnapshotByIdx(${idx})" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white font-bold">Restore as New Draft</button>
+    </div>
+  `).join("") || "<div class='text-slate-500'>No version snapshots recorded yet.</div>";
+  panel.classList.remove("hidden");
+}
+
+async function restoreQuestionSnapshotByIdx(idx) {
+  const snap = (window._qeVersionSnapshots || [])[idx];
+  return restoreQuestionSnapshot(snap);
+}
+async function restoreQuestionSnapshot(snap) {
+  if (!editingQuestion || !snap) return;
+  if (!window.confirm("Restore this snapshot as a new draft version?")) return;
+  try {
+    const out = await callOwnerRpc("mockmint_bank_edit", {
+      p_id: editingQuestion.question_id,
+      p_version: editingQuestion.version,
+      p_row: {
+        subject: snap.subject,
+        chapter: snap.chapter,
+        topic: snap.topic,
+        subtopic: snap.subtopic || null,
+        concept_id: snap.concept_id || null,
+        type_id: snap.type_id || null,
+        difficulty: snap.difficulty,
+        content: snap.content,
+        correct_answer: snap.correct_answer,
+        explanation: snap.explanation || null
+      }
+    });
+    closeQuestionEditor();
+    await loadBankQuestions(bankOffset);
+    setLiveStatus(out?.unchanged ? "Snapshot already matches current question; no new version created." : "Snapshot restored as new draft version.");
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+async function transitionQuestion(questionId, version, action) {
+  if (!window.confirm(`Perform "${action}" on this question (v${version})?`)) return;
+  try {
+    await callOwnerRpc("mockmint_bank_transition", { p_id: questionId, p_version: version, p_action: action });
+    await refreshAllOwnerData();
+    await loadBankQuestions(bankOffset);
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+function normalizeForMatch(s) {
+  return String(s ?? "").normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+function parseBulkTxtBlocks(rawText, fileName, defaults) {
+  const groups = new Map();
+  const issues = [];
+  let currentHeader = "";
+  const cleaned = String(rawText || "").replace(/\r\n/g, "\n").replace(/^[ \t]+/gm, "");
+  const blocks = cleaned.split(/\n\s*\n|(?=^(?:={3,}.*={3,}|═{3,}.*═{3,})[ \t]*$)/m);
+
+  for (const blk of blocks) {
+    const lines = blk.trim().split("\n").map(x => x.trim()).filter(Boolean);
+    if (!lines.length) continue;
+    if (/^(?:={3,}.*={3,}|═{3,}.*═{3,})$/.test(lines[0])) {
+      currentHeader = lines.shift().replace(/^(?:={3,}|═{3,})\s*|\s*(?:={3,}|═{3,})$/g, "").trim();
+      if (!lines.length) continue;
+    }
+
+    const fields = {};
+    const optMap = {};
+    let qLine = "";
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (i === 0 && /^Q\d*\s*[.):]\s*/i.test(line)) {
+        qLine = line.replace(/^Q\d*\s*[.):]\s*/i, "").trim();
+        continue;
+      }
+      const om = line.match(/^([A-D])[.):]\s*(.+)$/i);
+      if (om) {
+        const k = om[1].toUpperCase();
+        if (optMap[k]) {
+          issues.push({ file: fileName, reason: `Duplicate option ${k}`, raw: blk });
+          qLine = "";
+          break;
+        }
+        optMap[k] = om[2].trim();
+        continue;
+      }
+      const fm = line.match(/^([A-Za-z_]+(?:[ \t]+[A-Za-z_]+)*)\s*:\s*(.*)$/);
+      if (fm) {
+        fields[fm[1].toLowerCase().replace(/[ \t]+/g,"_")] = fm[2].trim();
+      } else if (!qLine) {
+        qLine = line;
+      }
+    }
+
+    if (!qLine) continue;
+    const ans = (fields.ans || fields.answer || "").toUpperCase();
+    const optsRaw = ["A", "B", "C", "D"].map(k => optMap[k] || "");
+    if (optsRaw.some(x => !x) || !/^[A-D]$/.test(ans)) {
+      issues.push({ file: fileName, reason: "Missing one of options A–D or valid ANS/Answer A–D", raw: blk });
+      continue;
+    }
+
+    const splitBilingual = val => {
+      const idx = val.indexOf(" | ");
+      return idx < 0 ? [val.trim(), ""] : [val.slice(0, idx).trim(), val.slice(idx + 3).trim()];
+    };
+
+    const [enQ, hiFromPipe] = splitBilingual(qLine);
+    const hiQ = fields.hindi || hiFromPipe || "";
+    const splitOpts = optsRaw.map(splitBilingual);
+    const enOpts = splitOpts.map(x => x[0]);
+    const hiOpts = splitOpts.map(x => x[1]);
+    const expRaw = fields.explanation || "";
+    const [expEn, expHiFromPipe] = splitBilingual(expRaw);
+    const expHi = fields.explanation_hindi || fields.explanationhindi || expHiFromPipe || "";
+
+    const exam = fields.exam || defaults.exam;
+    const stage = fields.tier || fields.stage || defaults.stage;
+    const date = fields.date || (currentHeader + " " + fileName).match(/\d{4}-\d{2}-\d{2}/)?.[0] || defaults.date;
+    const shift = fields.shift || (currentHeader + " " + fileName).match(/Shift\s*\d+/i)?.[0] || defaults.shift;
+    const title = currentHeader || `${exam} ${date || ""} ${shift || ""}`.trim();
+    const diff = (fields.difficulty || "medium").toLowerCase();
+
+    if (!["easy", "medium", "hard"].includes(diff)) {
+      issues.push({ file: fileName, reason: `Invalid difficulty "${diff}"`, raw: blk });
+      continue;
+    }
+
+    const marking = [fields.duration ?? defaults.duration, fields.positive ?? defaults.positive, fields.negative ?? defaults.negative];
+    const [duration, positive, negative] = marking.map(Number);
+    if (marking.some(v => v == null || String(v).trim() === "") || !Number.isInteger(duration) || duration <= 0 || !Number.isFinite(positive) || positive <= 0 || !Number.isFinite(negative) || negative < 0) {
+      issues.push({ file: fileName, reason: "Invalid or missing duration/marking scheme", raw: blk });
+      continue;
+    }
+    const groupKey = JSON.stringify([exam, stage, date, shift, title]);
+    const existingGroup = groups.get(groupKey);
+    if (existingGroup && (existingGroup.duration !== duration || existingGroup.positive !== positive || existingGroup.negative !== negative)) {
+      issues.push({ file: fileName, reason: "Conflicting marking schemes within one mock", raw: blk });
+      continue;
+    }
+    if (!groups.has(groupKey)) {
+      groups.set(groupKey, {
+        title,
+        exam,
+        stage,
+        date,
+        shift,
+        duration,
+        positive,
+        negative,
+        rows: []
+      });
+    }
+
+    const issueNotes = [];
+    if (!fields.difficulty) issueNotes.push("Difficulty defaulted to medium; owner review required");
+    if (!fields.chapter || !fields.topic) issueNotes.push("Missing chapter/topic; owner classification required");
+    if (!expEn) issueNotes.push("Missing English explanation");
+    if (!hiQ) issueNotes.push("Missing Hindi question");
+    if (fields.reviewissue) issueNotes.push(fields.reviewissue);
+
+    groups.get(groupKey).rows.push({
+      subject: fields.subject || defaults.subject,
+      chapter: fields.chapter || "Unclassified",
+      topic: fields.topic || "Unclassified",
+      subtopic: fields.subtopic || null,
+      concept_id: fields.conceptid || fields.concept_id || null,
+      type_id: fields.typeid || fields.type_id || null,
+      difficulty: diff,
+      content: {
+        en: enQ,
+        hi: hiQ,
+        options: enOpts,
+        ...(hiOpts.some(Boolean) ? { options_hi: hiOpts } : {})
+      },
+      correct_answer: ans,
+      explanation: {
+        en: expEn,
+        ...(expHi ? { hi: expHi } : {})
+      },
+      source_name: fields.sourcename || fileName,
+      source_page: fields.sourcepage || null,
+      source_code: fields.id || fields.questionid || null,
+      issue: issueNotes.join("; ") || null,
+      _normStem: normalizeForMatch(enQ),
+      _normSortedOpts: [...enOpts].map(normalizeForMatch).sort().join("||"),
+      _answerText: normalizeForMatch(enOpts["ABCD".indexOf(ans)] || "")
+    });
+  }
+
+  return { groups: [...groups.values()], issues };
+}
+
+// Conservative review-only matching: preserve mathematical operators and numbers.
+function validExamDate(v){if(!/^\d{4}-\d{2}-\d{2}$/.test(v||''))return false;const d=new Date(v+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v;}
+// Suggestions only: never merge questions or assign a difficulty from numeric resemblance.
+function numericalVariantKey(c){const norm=x=>String(x??'').normalize('NFC').toLowerCase().replace(/\d+(?:\.\d+)?/g,'#').replace(/\s+/g,' ').trim();return /\d/.test(c.en||'')?JSON.stringify([norm(c.en),norm(c.hi)]):null;}
+function nearDuplicateKey(c) {
+  const norm = x => String(x ?? '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim().replace(/[?.।]+$/u, '').trim();
+  return JSON.stringify([norm(c.en), norm(c.hi), c.options.map((v,i)=>JSON.stringify([norm(v),norm(c.options_hi?.[i])])).sort()]);
+}
+function auditBulkDuplicates(groups) {
+  const errors = [], flags = [], seen = new Map(), nearSeen = new Map(), variants = new Map();
+  for (const g of groups) {
+    const local = new Set();
+    for (const r of g.rows) {
+      const c = r.content;
+      const pairs = c.options.map((en,i) => JSON.stringify([en,c.options_hi?.[i] ?? null]));
+      const key = JSON.stringify([c.en,c.hi ?? null,[...pairs].sort()]);
+      const answer = pairs["ABCD".indexOf(r.correct_answer)];
+      const err = reason => errors.push({file:g.title,reason,raw:c.en});
+      if (new Set(pairs).size !== 4 || new Set(c.options).size !== 4 || answer === undefined) { err("Ambiguous duplicate options or answer"); continue; }
+      if (local.has(key)) err("Repeated question within the same mock");
+      local.add(key);
+      const variant=numericalVariantKey(c);if(variant){const earlier=variants.get(variant);if(earlier&&earlier!==key)flags.push('Possible numerical variant — retain separate master; review shared type: '+c.en.slice(0,60));else variants.set(variant,key);}
+      const prev = seen.get(key);
+      if (prev && prev.answer !== answer) err("Conflicting answer for identical bilingual question");
+      else if (prev && prev.order !== JSON.stringify(pairs)) flags.push("Reordered duplicate across mocks: " + c.en.slice(0,60));
+      else if (prev) flags.push("Exact duplicate across mocks: " + c.en.slice(0,60));
+      if (!prev) {
+        seen.set(key,{answer,order:JSON.stringify(pairs)});
+        const near = nearDuplicateKey(c);
+        if (nearSeen.has(near) && nearSeen.get(near) !== key) flags.push("Possible near duplicate (review only): " + c.en.slice(0,60));
+        else nearSeen.set(near,key);
+      }
+    }
+  }
+  return {errors,flags};
+}
+
+// Scan the existing bank using the existing MFA-protected paginated RPC.
+async function auditExistingBank(groups, fetchPage) {
+  const keys = new Map();
+  for (const g of groups) for (const r of g.rows) {
+    const k = nearDuplicateKey(r.content);
+    if (!keys.has(k)) keys.set(k, r.content.en);
+  }
+  const flags = [], seen = new Set();
+  for (let offset = 0; ; offset += 50) {
+    const page = await fetchPage(offset);
+    if (!Array.isArray(page) || page.length > 50) throw new Error('Unexpected bank page');
+    for (const q of page) {
+      if (!q.question_id || seen.has(q.question_id)) throw new Error('Bank changed during scan; retry validation');
+      seen.add(q.question_id);
+      if (!Array.isArray(q.content?.options)) continue;
+      const k = nearDuplicateKey(q.content);
+      if (keys.has(k)) flags.push('Existing bank match (review only): ' + q.question_code + ' — ' + keys.get(k).slice(0,60));
+    }
+    if (page.length < 50) return flags;
+  }
+}
+
+// Metadata recommendations are review-only; explicit imported values are preserved.
+let activeTaxonomyRows = [];
+function suggestMetadata(row, exam, paths) {
+  const norm = x => String(x || '').toLowerCase().trim();
+  const stem = norm(row.content.en);
+  const missing = x => !x || norm(x) === 'unclassified';
+  const candidates = paths.filter(p => p.active && norm(p.exam) === norm(exam) && norm(p.subject) === norm(row.subject) && p.chapter && p.topic && (missing(row.chapter) || norm(p.chapter) === norm(row.chapter)) && (missing(row.topic) || norm(p.topic) === norm(row.topic)) && norm(p.topic).length >= 4 && stem.includes(norm(p.topic)));
+  const unique = [...new Map(candidates.map(p => [JSON.stringify([p.chapter,p.topic]),p])).values()];
+  return {path: unique.length === 1 ? unique[0] : null, difficulty: /Difficulty defaulted/.test(row.issue || '') ? 'medium' : null};
+}
+function renderMetadataReview(container, groups, paths) {
+  for (const g of groups) for (const r of g.rows) {
+    const suggestion = suggestMetadata(r,g.exam,paths);
+    if (!suggestion.path && !suggestion.difficulty && r.chapter !== 'Unclassified' && r.topic !== 'Unclassified') continue;
+    const panel=document.createElement('div'); panel.className='p-3 border rounded-xl space-y-2';
+    const heading=document.createElement('p'); heading.textContent=r.content.en; panel.append(heading);
+    const fields={};
+    for(const key of ['chapter','topic','difficulty']) {
+      const label=document.createElement('label'); label.textContent=key+' '; const input=document.createElement(key==='difficulty'?'select':'input');
+      if(key==='difficulty') for(const v of ['easy','medium','hard']) {const o=document.createElement('option');o.value=v;o.textContent=v;input.append(o);}
+      input.value=(key==='difficulty'?suggestion.difficulty:suggestion.path?.[key]) || r[key]; input.className='border rounded p-1 text-slate-900'; label.append(input);panel.append(label);fields[key]=input;
+    }
+    const note=document.createElement('p');note.textContent=suggestion.path?'Unique literal topic match; verify before applying.':'No unique topic match; classify manually. Difficulty is a default, not an inferred rating.';panel.append(note);
+    const apply=document.createElement('button');apply.type='button';apply.textContent='Approve metadata';apply.className='underline font-bold';apply.onclick=()=>{
+      const chapter=fields.chapter.value.trim(),topic=fields.topic.value.trim();
+      if(!paths.some(p=>p.active&&p.exam===g.exam&&p.subject===r.subject&&p.chapter===chapter&&p.topic===topic)){note.textContent='Choose an existing active hierarchy path.';return;}
+      r.chapter=chapter;r.topic=topic;r.difficulty=fields.difficulty.value;
+      r.issue=(r.issue||'').split('; ').filter(x=>!['Difficulty defaulted to medium','owner review required','Missing chapter/topic','owner classification required'].includes(x)).join('; ')||null;
+      note.textContent='Metadata approved for this import.';
+    };panel.append(apply);container.append(panel);
+  }
+}
+function dependentTaxonomyOptions(paths, prefix, key) {
+  const keys=['exam','subject','chapter','topic'];const i=keys.indexOf(key);
+  return [...new Set(paths.filter(p=>p.active&&keys.slice(0,i).every(k=>p[k]===prefix[k])).map(p=>p[key]).filter(Boolean))];
+}
+function refreshTaxonomySuggestions(){
+  const keys=['exam','subject','chapter','topic'];const prefix=Object.fromEntries(keys.map(k=>[k,document.getElementById('tax-'+k).value.trim()]));
+  for(const k of keys){const dl=document.getElementById('tax-form-'+k);dl.replaceChildren();for(const v of dependentTaxonomyOptions(activeTaxonomyRows,prefix,k)){const o=document.createElement('option');o.value=v;dl.append(o);}}
+}
+let bulkValidationRunning = false;
+let validatedBulkInputs = null;
+function bulkInputSignature(){return JSON.stringify(['imp-exam','imp-stage','imp-date','imp-shift','imp-subject','imp-duration','imp-pos','imp-neg','imp-paste'].map(id=>document.getElementById(id).value).concat([Array.from(document.getElementById('imp-files').files||[]).map(f=>[f.name,f.size,f.lastModified])]));}
+for(const id of ['imp-exam','imp-stage','imp-date','imp-shift','imp-subject','imp-duration','imp-pos','imp-neg','imp-paste','imp-files']) for(const event of ['input','change']) document.getElementById(id).addEventListener(event,()=>{validatedBulkInputs=null;document.getElementById('btn-commit-bulk').disabled=true;});
+
+async function validateBulkImport() {
+  if (bulkValidationRunning) return;
+  bulkValidationRunning = true;
+  try { await validateBulkImportInternal(); }
+  catch (e) {
+    document.getElementById('btn-commit-bulk').disabled = true;
+    document.getElementById('bulk-validation-report').textContent = 'Validation failed: ' + e.message;
+  } finally { bulkValidationRunning = false; }
+}
+
+async function validateBulkImportInternal() {
+  validatedBulkInputs=null; const inputSignature=bulkInputSignature();
+  parsedBulkGroups = [];
+  bulkParseIssues = [];
+  document.getElementById("btn-commit-bulk").disabled = true;
+
+  const defaults = {
+    exam: document.getElementById("imp-exam").value.trim(),
+    stage: document.getElementById("imp-stage").value.trim(),
+    date: document.getElementById("imp-date").value.trim(),
+    shift: document.getElementById("imp-shift").value.trim(),
+    subject: document.getElementById("imp-subject").value.trim(),
+    duration: document.getElementById("imp-duration").value.trim(),
+    positive: document.getElementById("imp-pos").value.trim(),
+    negative: document.getElementById("imp-neg").value.trim()
+  };
+
+  const fileInput = document.getElementById("imp-files");
+  for (const f of Array.from(fileInput?.files || [])) {
+    const txt = await f.text();
+    const res = parseBulkTxtBlocks(txt, f.name, defaults);
+    parsedBulkGroups.push(...res.groups);
+    bulkParseIssues.push(...res.issues);
+  }
+
+  const pasted = document.getElementById("imp-paste").value;
+  if (pasted.trim()) {
+    const res = parseBulkTxtBlocks(pasted, "Pasted_TXT", defaults);
+    parsedBulkGroups.push(...res.groups);
+    bulkParseIssues.push(...res.issues);
+  }
+
+  const nearDupFlags = [];
+  for (const g of parsedBulkGroups) {
+    if (!validExamDate(g.date) || !g.shift || !g.exam || !g.stage) bulkParseIssues.push({file:g.title,reason:"Valid exam date, shift, exam and stage required",raw:g.title});
+  }
+  const duplicateAudit = auditBulkDuplicates(parsedBulkGroups);
+  bulkParseIssues.push(...duplicateAudit.errors);
+  nearDupFlags.push(...duplicateAudit.flags);
+  if (!bulkParseIssues.length && parsedBulkGroups.length) {
+    const generation = ownerGeneration;
+    const fetchBankPage = async offset => {
+      if (generation !== ownerGeneration) throw new Error('Owner session changed');
+      const page = await callOwnerRpc('mockmint_bank_list', {p_search:'', p_offset:offset});
+      if (generation !== ownerGeneration) throw new Error('Owner session changed');
+      return page;
+    };
+    nearDupFlags.push(...await auditExistingBankVariantsAndDuplicates(parsedBulkGroups, fetchBankPage));
+  }
+
+  const paths = parsedBulkGroups.length && !bulkParseIssues.length ? await callOwnerRpc("mockmint_release_owner", {p_action:"list",p_data:{}}) : [];
+  const repEl = document.getElementById("bulk-validation-report");
+  const totalQs = parsedBulkGroups.reduce((n, g) => n + g.rows.length, 0);
+  repEl.innerHTML = `
+    <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold">
+      Parsed ${parsedBulkGroups.length} mock group(s) • ${totalQs} question(s) • ${bulkParseIssues.length} error(s) • ${nearDupFlags.length} near-duplicate/reorder flag(s)
+    </div>
+    ${bulkParseIssues.map(x => `<div class="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200">Error [${esc(x.file)}]: ${esc(x.reason)}</div>`).join("")}
+    ${nearDupFlags.map(f => `<div class="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200">Flag: ${esc(f)}</div>`).join("")}
+  `;
+
+  if (!bulkParseIssues.length && parsedBulkGroups.length > 0 && totalQs > 0) {
+    renderMetadataReview(repEl, parsedBulkGroups, Array.isArray(paths)?paths:[]);
+    renderDuplicateReviewPanel(parsedBulkGroups, nearDupFlags);
+    if(inputSignature!==bulkInputSignature()) throw new Error("Import inputs changed; validate again.");
+    validatedBulkInputs=inputSignature;
+    document.getElementById("btn-commit-bulk").disabled = false;
+  }
+}
+
+async function commitBulkImport() {
+  if(validatedBulkInputs===null || validatedBulkInputs!==bulkInputSignature()){alert("Import inputs changed. Validate again before importing.");return;}
+  if (bulkValidationRunning || !parsedBulkGroups.length || bulkParseIssues.length || document.getElementById("btn-commit-bulk").disabled) return;
+  const btn = document.getElementById("btn-commit-bulk");
+  btn.disabled = true;
+  try {
+    let done = 0;
+    let questionCount = 0;
+    for (const g of parsedBulkGroups) {
+      const payloadRows = g.rows.map(r => {
+        const { _normStem, _normSortedOpts, _answerText, ...clean } = r;
+        return clean;
+      });
+      await callOwnerRpc("mockmint_bulk_v9", {
+        p_action: "import",
+        p_data: {
+          title: g.title,
+          exam: g.exam,
+          stage: g.stage,
+          date: g.date,
+          shift: g.shift,
+          duration: g.duration,
+          positive: g.positive,
+          negative: g.negative,
+          rows: payloadRows
+        }
+      });
+      done += 1;
+      questionCount += payloadRows.length;
+      setLiveStatus(`Imported ${done}/${parsedBulkGroups.length} draft mock(s)`);
+    }
+    parsedBulkGroups = [];
+    document.getElementById("duplicate-review-panel").replaceChildren();
+    await refreshAllOwnerData();
+    const message = `Successfully imported ${done} draft mock(s), ${questionCount} question appearances.`;
+    document.getElementById("bulk-validation-report").textContent = message;
+    setLiveStatus(message);
+    alert(message);
+  } catch (err) {
+    alert(err.message);
+    btn.disabled = false;
+  }
+}
+
+async function loadVerificationMocks() {
+  const mocks = await callOwnerRpc("mockmint_review_v10", { p_action: "list", p_data: {} });
+  const sel = document.getElementById("verify-mock-select");
+  if (!sel) return;
+  sel.innerHTML = (Array.isArray(mocks) ? mocks : []).map(m =>
+    `<option value="${esc(m.mock_id)}">${esc(m.title)} • ${esc(m.status)} (${Number(m.count || 0)} Qs)</option>`
+  ).join("");
+  if (sel.value) await loadVerificationMock();
+  else document.getElementById("verify-items-list").innerHTML = `<div class="text-xs text-slate-500">No mocks available to inspect.</div>`;
+}
+
+async function loadVerificationMock() {
+  const mockId = document.getElementById("verify-mock-select")?.value;
+  const listEl = document.getElementById("verify-items-list");
+  if (!mockId || !listEl) return;
+  const items = await callOwnerRpc("mockmint_review_v10", { p_action: "inspect", p_data: { mock_id: mockId } });
+  if (!Array.isArray(items) || !items.length) {
+    listEl.innerHTML = `<div class="p-4 rounded-xl border text-xs text-slate-500">No appearance-linked items returned for this mock.</div>`;
+    return;
+  }
+  listEl.innerHTML = items.map(q => `
+    <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
+      <div class="flex flex-wrap justify-between gap-2 font-mono font-bold">
+        <span>${esc(q.question_code)} • v${esc(q.version)}</span>
+        <span class="${q.issue ? "text-amber-700" : "text-emerald-700"}">${esc(q.issue || "Source Verified")}</span>
+      </div>
+      <div class="text-slate-500">Source: ${esc(q.source_name || "—")} • Page: ${esc(q.source_page || "—")}</div>
+      <div class="font-semibold text-sm">${esc(q.content?.en || "")}</div>
+      <div>${esc(q.content?.hi || "")}</div>
+      <div class="space-y-1">${(q.content?.options || []).map((opt,i)=>`<div>${String.fromCharCode(65+i)}. ${esc(opt)} ${esc(q.content?.options_hi?.[i] || "")}</div>`).join("")}</div>
+      <div class="font-bold">Master correct answer: ${esc(q.correct_answer || "—")}</div>
+      <div>English solution: ${esc(q.explanation?.en || "Not provided")}</div>
+      <div>Hindi solution: ${esc(q.explanation?.hi || "Not provided")}</div>
+      ${q.issue ? `
+        <div class="space-y-1.5 pt-2">
+          <textarea data-verify-note="${esc(q.appearance_id)}" rows="2" placeholder="Enter ≥15 char verification note after checking source, translation & solution..." class="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea>
+          <button type="button" onclick="resolveAppearanceVerification('${esc(q.appearance_id)}', ${Number(q.version)}, this)" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">Confirm Source &amp; Solution Checked</button>
+        </div>
+      ` : ""}
+    </div>
+  `).join("");
+}
+
+async function resolveAppearanceVerification(appearanceId, version, btnEl) {
+  const noteBox = btnEl.previousElementSibling;
+  const note = (noteBox?.value || "").trim();
+  if (note.length < 15) {
+    alert("Verification note must be at least 15 characters.");
+    return;
+  }
+  if (!window.confirm("Confirm you verified the source reference, bilingual text, answer key, and worked solution?")) return;
+  try {
+    await callOwnerRpc("mockmint_review_v10", {
+      p_action: "resolve",
+      p_data: { appearance_id: appearanceId, version, note }
+    });
+    await loadVerificationMock();
+    setLiveStatus("Appearance verification recorded.");
+    alert("Source verification saved successfully.");
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+async function loadTeamWorkspace() {
+  const data = await callOwnerRpc("mockmint_team_v14", { p_action: "list", p_data: {} });
+  const out = document.getElementById("owner-team-output");
+  out.replaceChildren();
+  function line(text, actions) {
+    const row = document.createElement("div"); row.className = "p-3 rounded-xl border border-slate-200 dark:border-slate-700 whitespace-normal break-words";
+    const label = document.createElement("span"); label.textContent = text; row.append(label);
+    for (const [name, action, payload] of actions) {
+      const b = document.createElement("button"); b.type="button"; b.className="ml-2 px-2 py-1 rounded bg-slate-700 text-white"; b.textContent=name;
+      b.onclick=async()=>{if(!confirm(name+"?"))return; b.disabled=true; try {await callOwnerRpc("mockmint_team_v14",{p_action:action,p_data:payload}); await loadTeamWorkspace();} catch(e){alert(e.message);b.disabled=false;}}; row.append(b);
+    } out.append(row);
+  }
+  for(const e of data.team||[]) line(e.user_id+" — "+(e.is_active?"Active":"Inactive"),[[e.is_active?"Deactivate":"Activate","employee_active",{user_id:e.user_id,active:!e.is_active}]]);
+  for(const t of data.tasks||[]) line(t.title+" — "+t.status+" — "+t.assigned_to,t.status==="submitted" && !(t.module_name==="questions" && t.target_id)?[["Complete","review_task",{task_id:t.task_id,status:"completed"}],["Return for correction","review_task",{task_id:t.task_id,status:"correction_required"}],["Cancel","review_task",{task_id:t.task_id,status:"cancelled"}]]:[]);
+  for(const p of data.permissions||[]) line(p.user_id+" — "+p.module_name+" / "+p.action_name+" — "+(p.is_allowed?"Allowed":"Denied"),[]);
+  const reviews=await callOwnerRpc("mockmint_owner_content_v14",{p_action:"list",p_data:{}});
+  for(const r of reviews||[]){const panel=document.createElement("section");panel.className="p-4 border rounded-xl space-y-3 border-slate-300 dark:border-slate-700";const info=document.createElement("p");info.textContent=`Question ${r.question_code} (${r.question_id}) · reviewed v${r.question_version} / current v${r.current_version} — ${r.review_notes}`;panel.append(info);if(r.proposed_edit){const preview=document.createElement("div");const v=r.proposed_edit;for(const [label,value] of [["English question",v.content?.en],["Hindi question",v.content?.hi],["Options",v.content?.options?.join(" | ")],["Hindi options",v.content?.options_hi?.join(" | ")],["Correct answer",v.correct_answer],["English explanation",v.explanation?.en],["Hindi explanation",v.explanation?.hi]]){const line=document.createElement("p");line.textContent=label+": "+(value||"Not provided");preview.append(line)}panel.append(preview)}const note=document.createElement("textarea");note.placeholder="Owner decision note";note.className="block w-full p-3 rounded-lg border bg-transparent";panel.append(note);for(const [label,decision] of [["Accept recommendation","approved"],["Return for correction","correction_required"],["Reject","rejected"]]){const b=document.createElement("button");b.textContent=label;b.className="mr-2 px-3 py-2 border rounded-lg font-semibold";b.onclick=async()=>{b.disabled=true;try{await callOwnerRpc("mockmint_owner_content_v14",{p_action:"resolve",p_data:{review_id:r.review_id,decision,note:note.value}});await loadTeamWorkspace()}catch(e){alert(e.message);b.disabled=false}};panel.append(b)}out.append(panel)}
+  if(!out.children.length) out.textContent="No employees, tasks or permissions yet.";
+}
+
+async function handleTeamAction(ev, action) {
+  ev.preventDefault();
+  const payloadMap = {
+    add_employee: { user_id: document.getElementById("emp-add-uid").value.trim() },
+    permission: {
+      user_id: document.getElementById("perm-uid").value.trim(),
+      module: document.getElementById("perm-mod").value.trim().replace(/^question_bank$/, "questions"),
+      action: document.getElementById("perm-act").value.trim(),
+      allowed: document.getElementById("perm-allowed").checked
+    },
+    task: {
+      user_id: document.getElementById("task-uid").value.trim(),
+      title: document.getElementById("task-title").value.trim(),
+      module: document.getElementById("task-mod").value.trim().replace(/^question_bank$/, "questions"), question_id: document.getElementById("task-question-id").value.trim()
+    }
+  };
+  try {
+    if(action==="task" && payloadMap.task.module==="questions" && !payloadMap.task.question_id) throw Error("Select a question UUID for question review.");
+    if(action==="task" && payloadMap.task.module==="questions") await callOwnerRpc("mockmint_owner_content_v14",{p_action:"assign",p_data:payloadMap.task}); else await callOwnerRpc("mockmint_owner_workspace", { p_action: action, p_data: payloadMap[action] });
+    await loadTeamWorkspace();
+    setLiveStatus("Team operation completed.");
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+async function loadBusinessWorkspace() {
+  const ov = await callOwnerRpc("mockmint_business", { p_action: "overview", p_data: {} });
+  const kpiEl = document.getElementById("biz-overview-kpis");
+  kpiEl.innerHTML = [
+    ["Students", ov?.students ?? 0],
+    ["Active Subscriptions", ov?.active_subscriptions ?? 0],
+    ["Mock Attempts", ov?.attempts ?? 0]
+  ].map(([k, v]) => `
+    <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+      <div class="text-2xl font-extrabold text-blue-600">${esc(v)}</div>
+      <div class="text-xs font-bold text-slate-500">${esc(k)}</div>
+    </div>
+  `).join("");
+
+  const tickets = Array.isArray(ov?.tickets) ? ov.tickets : [];
+  document.getElementById("biz-tickets-list").innerHTML = tickets.map(t => `
+    <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5">
+      <div class="font-bold">${esc(t.subject)} • <span class="uppercase">${esc(t.status)}</span></div>
+      <div>${esc(t.message)}</div>
+      ${t.status === "open" ? `
+        <div class="flex gap-2 pt-1">
+          <input placeholder="Write reply & close ticket..." class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+          <button type="button" onclick="replyTicket('${esc(t.ticket_id)}', this)" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">Reply &amp; Close</button>
+        </div>
+      ` : `<div class="text-slate-500">Reply: ${esc(t.reply || "Closed")}</div>`}
+    </div>
+  `).join("") || "<div class='text-slate-500'>No support tickets.</div>";
+
+  document.getElementById("biz-raw-json").innerHTML = `<h3 class="font-bold">Plans</h3>${(ov.plans||[]).map(x=>`<div class="border rounded-xl p-3">${esc(x.title)} · ${esc(x.plan_code)} · ₹${esc(x.price_paise/100)} · ${esc(x.duration_days)} days · ${x.active?"Active":"Inactive"}</div>`).join("")||"No plans"}<h3 class="font-bold">Coupons</h3>${(ov.coupons||[]).map(x=>`<div class="border rounded-xl p-3">${esc(x.code)} · ${esc(x.plan_code)} · ${esc(x.discount_percent)}% · Expires ${esc(new Date(x.expires_at).toLocaleString())} · ${x.active?"Enabled":"Disabled"}</div>`).join("")||"No coupons"}`;
+}
+
+async function replyTicket(ticketId, btnEl) {
+  const inp = btnEl.previousElementSibling;
+  const reply = (inp?.value || "").trim();
+  if (!reply) { alert("Enter a reply message."); return; }
+  try {
+    await callOwnerRpc("mockmint_business", { p_action: "reply", p_data: { ticket_id: ticketId, reply } });
+    await loadBusinessWorkspace();
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+async function inviteBetaStudent() {
+ const user_id = document.getElementById("grt-uid").value.trim();
+ if (!user_id || !confirm("Authorize this confirmed Auth account for private beta?")) return;
+ try { await callOwnerRpc("mockmint_business", {p_action:"invite_student",p_data:{user_id}}); await loadBusinessWorkspace(); setLiveStatus("Student authorized."); } catch(err) { alert(err.message); }
+}
+async function handleBusinessAction(ev, action) {
+  ev.preventDefault();
+  const payloadMap = {
+    plan: {
+      code: document.getElementById("plan-code").value.trim(),
+      title: document.getElementById("plan-title").value.trim(),
+      price_paise: Number(document.getElementById("plan-paise").value),
+      days: Number(document.getElementById("plan-days").value)
+    },
+    coupon: {
+      code: document.getElementById("cpn-code").value.trim(),
+      plan: document.getElementById("cpn-plan").value.trim(),
+      percent: Number(document.getElementById("cpn-pct").value),
+      expires: document.getElementById("cpn-exp").value ? new Date(document.getElementById("cpn-exp").value).toISOString() : null
+    },
+    grant: {
+      user_id: document.getElementById("grt-uid").value.trim(),
+      plan: document.getElementById("grt-plan").value.trim()
+    }
+  };
+  try {
+    await callOwnerRpc("mockmint_business", { p_action: action, p_data: payloadMap[action] });
+    await loadBusinessWorkspace();
+    setLiveStatus("Business update saved.");
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+
+async function loadReleaseAudit(){const el=document.getElementById('audit-log-box');try{const rows=await callOwnerRpc('mockmint_release_owner',{p_action:'audit'});el.textContent=rows.map(r=>[r.created_at,r.module_name,r.action_name,r.actor_id,r.target_id].join(' | ')).join('\n')||'No audit events';}catch(e){el.textContent='Audit unavailable: '+e.message;}}
+async function loadReleaseDiagnostics(){const el=document.getElementById('release-diagnostics');try{const result=await callOwnerRpc('mockmint_release_owner',{p_action:'diagnostics'});el.textContent=Object.entries(result).map(([k,v])=>`${k}: ${v}`).join('\n');}catch(e){el.textContent=e.message;}}
+async function loadTaxonomy(action='list',data={}){const el=document.getElementById('taxonomy-list');try{const rows=await callOwnerRpc('mockmint_release_owner',{p_action:action,p_data:data});activeTaxonomyRows=rows;refreshTaxonomySuggestions();el.replaceChildren();for(const r of rows){const line=document.createElement('div');line.textContent=[r.exam,r.subject,r.chapter,r.topic].filter(Boolean).join(' / ')+(r.active?'':' (archived)');const b=document.createElement('button');b.textContent=r.active?'Archive':'Restore';b.className='ml-2 underline';b.onclick=()=>{if(confirm((r.active?"Archive":"Restore")+" this hierarchy path?"))loadTaxonomy(r.active?'archive':'save',r);};line.append(b);if(r.active){for(const action of ["rename","merge"]){const btn=document.createElement("button");btn.textContent=action;btn.className="ml-2 underline";btn.onclick=()=>{if(action==="rename"){const name=prompt("New taxonomy label (updates linked current metadata; shared masters or conflicts may block changes)");if(name?.trim())loadTaxonomy(action,{id:r.id,name:name.trim()});}else{const keys=["exam","subject","chapter","topic"],depth=keys.filter(k=>r[k]).length;const siblings=rows.filter(x=>x.active&&x.id!==r.id&&keys.filter(k=>x[k]).length===depth&&keys.slice(0,depth-1).every(k=>x[k]===r[k]));const choice=prompt(siblings.map((x,i)=>`${i+1}: ${x[keys[depth-1]]}`).join("\n")+"\nChoose sibling number; source path will be archived.");const target=siblings[Number(choice)-1];if(target&&confirm("Merge paths and linked current metadata? Historical attempts remain unchanged. Conflicts block the operation."))callOwnerRpc('mockmint_hierarchy_merge_undo_v1',{p_action:'record_and_merge',p_data:{source_id:r.id,target_id:target.id}}).then(async()=>{await loadTaxonomy('list',{});await loadMergeHistory();}).catch(e=>alert('Merge failed: '+e.message));}};line.append(btn);}}el.append(line);}for(const [key,id] of [['exam','exams'],['subject','subjects'],['chapter','chapters'],['topic','topics']]){const dl=document.getElementById('tax-'+id);dl.replaceChildren();for(const v of new Set(rows.filter(r=>r.active).map(r=>r[key]).filter(Boolean))){const o=document.createElement('option');o.value=v;dl.append(o);}}if(action!=='list')alert('Hierarchy operation completed: '+action);}catch(e){el.textContent='Hierarchy unavailable: '+e.message;if(action!=='list')alert('Hierarchy operation failed or refresh failed: '+e.message);}}
+function validHierarchyPath(p){return Boolean(p.exam)&&(!p.chapter||Boolean(p.subject))&&(!p.topic||Boolean(p.chapter));}
+function saveTaxonomy(e){e.preventDefault();const p=Object.fromEntries(['exam','subject','chapter','topic'].map(k=>[k,document.getElementById('tax-'+k).value.trim()]));if(!validHierarchyPath(p)){alert('Select the parent subject and chapter before adding a child.');return;}return loadTaxonomy('save',p);}
+async function loadHierarchyExplorerData() {
+  try {
+    const ws = await callOwnerRpc("mockmint_owner_mock_v14", { p_action: "list", p_data: {} });
+    window._ownerWorkspaceMocks = Array.isArray(ws) ? ws : [];
+    const exams = [...new Set(window._ownerWorkspaceMocks.map(m => m.exam_name).filter(Boolean))];
+    const stages = [...new Set(window._ownerWorkspaceMocks.map(m => m.exam_stage).filter(Boolean))];
+    const years = [...new Set(window._ownerWorkspaceMocks.map(m => m.exam_year).filter(Boolean))];
+    const exSel = document.getElementById("hier-exam-filter");
+    const stSel = document.getElementById("hier-stage-filter");
+    const yrSel = document.getElementById("hier-year-filter");
+    if (exSel) exSel.innerHTML = `<option value="all">All Exams</option>` + exams.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join("");
+    if (stSel) stSel.innerHTML = `<option value="all">All Tiers/Stages</option>` + stages.map(x => `<option value="${esc(x)}">Tier/Stage ${esc(x)}</option>`).join("");
+    if (yrSel) yrSel.innerHTML = `<option value="all">All Years</option>` + years.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join("");
+    renderHierarchyExplorer();
+  } catch (err) {
+    setLiveStatus("Hierarchy load warning: " + err.message);
+  }
+}
+
+function renderHierarchyExplorer() {
+  const grid = document.getElementById("owner-hierarchy-grid");
+  if (!grid) return;
+  const ex = document.getElementById("hier-exam-filter")?.value || "all";
+  const st = document.getElementById("hier-stage-filter")?.value || "all";
+  const yr = document.getElementById("hier-year-filter")?.value || "all";
+  const items = (window._ownerWorkspaceMocks || []).filter(m =>
+    (ex === "all" || m.exam_name === ex) &&
+    (st === "all" || String(m.exam_stage || "") === st) &&
+    (yr === "all" || String(m.exam_year || "") === yr)
+  );
+  grid.innerHTML = items.map(m => `
+    <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 space-y-1">
+      <div class="font-extrabold">${esc(m.title)}</div>
+      <div class="text-slate-500 font-mono">${esc(m.exam_name || "—")} • Stage ${esc(m.exam_stage || "—")} • ${esc(m.exam_year || "—")} • ${esc(m.exam_date || "—")} • ${esc(m.shift || "—")}</div>
+      <div class="text-[11px] font-bold uppercase text-teal-700 dark:text-emerald-400">${esc(m.status)} • ${Number(m.duration_minutes || 0)} min</div>
+    </div>
+  `).join("") || `<div class="col-span-full text-slate-500">No mocks match the selected Exam / Tier / Year filter.</div>`;
+}
+
+async function openQuestionAppearancesPanel() {
+  if (!editingQuestion) return;
+  const panel = document.getElementById("qe-appearances-panel");
+  const rows = await callOwnerRpc("mockmint_appearances", { p_id: editingQuestion.question_id });
+  const list = Array.isArray(rows) ? rows : [];
+  panel.innerHTML = `
+    <div class="font-extrabold">Linked Exam Appearances (${list.length})</div>
+    ${list.map(a => `<div class="py-1 border-b border-slate-200 dark:border-slate-700 font-mono">${esc(a.exam_name)} • Stage ${esc(a.exam_stage)} • ${esc(a.exam_date)} • ${esc(a.shift)} • Src: ${esc(a.source_name || "—")} p.${esc(a.source_page || "—")}</div>`).join("") || "<div class='text-slate-500'>No exam appearances linked yet.</div>"}
+    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-2">
+      <input id="app-add-exam" placeholder="Exam (SSC CGL)" class="px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+      <input id="app-add-stage" placeholder="Stage (1)" class="px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+      <input id="app-add-date" type="date" class="px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+      <input id="app-add-shift" placeholder="Shift 1" class="px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+      <button type="button" onclick="submitNewAppearance()" class="px-2.5 py-1 rounded bg-emerald-600 text-white font-bold">+ Add Appearance</button>
+    </div>
+  `;
+  panel.classList.remove("hidden");
+}
+
+async function submitNewAppearance() {
+  if (!editingQuestion) return;
+  try {
+    await callOwnerRpc("mockmint_add_appearance", {
+      p_id: editingQuestion.question_id,
+      p_row: {
+        exam_name: document.getElementById("app-add-exam").value.trim(),
+        exam_stage: document.getElementById("app-add-stage").value.trim(),
+        exam_date: document.getElementById("app-add-date").value,
+        shift: document.getElementById("app-add-shift").value.trim()
+      }
+    });
+    await openQuestionAppearancesPanel();
+    setLiveStatus("Appearance added.");
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+async function loadOwnerStudentReports() {
+ const box=document.getElementById('owner-reports-list');if(!box)return;
+ try{const rows=await callOwnerRpc('mockmint_business',{p_action:'question_reports',p_data:{}});
+ box.innerHTML=rows.map(r=>`<div class="border rounded-xl p-3 space-y-2"><strong>${esc(r.report_type)} · ${esc(r.status)}</strong><div>Master: ${esc(r.question_id)} · v${esc(r.question_version)}</div><div>${esc(r.description)}</div><div>${esc(r.resolution_notes||'')}</div>${['open','under_review'].includes(r.status)?`<input class="border rounded p-2" placeholder="Resolution notes"><button class="p-2 border rounded" onclick="resolveQuestionReport('${esc(r.report_id)}',this)">Resolve</button>`:''}</div>`).join('')||'No question reports.';
+ }catch(e){box.textContent=e.message;}
+}
+async function resolveQuestionReport(id,btn){const notes=btn.previousElementSibling.value.trim();if(!notes)return alert('Enter resolution notes');if(!confirm('Resolve this report? This does not edit the question.'))return;try{await callOwnerRpc('mockmint_business',{p_action:'resolve_report',p_data:{report_id:id,notes}});await loadOwnerStudentReports();}catch(e){alert(e.message);}}
+
+function toggleMockSettingsEditor(mockId, btnEl) {
+  const panel = btnEl.parentElement.nextElementSibling;
+  if (panel) panel.classList.toggle("hidden");
+}
+
+async function saveMockSettingsInline(mockId, btnEl) {
+  const panel = btnEl.parentElement;
+  const dur = Number(panel.querySelector("[data-ms-dur]")?.value);
+  const pos = Number(panel.querySelector("[data-ms-pos]")?.value);
+  const neg = Number(panel.querySelector("[data-ms-neg]")?.value);
+  try {
+    await callOwnerRpc("mockmint_owner_mock_v14", {
+      p_action: "update_settings",
+      p_data: { mock_id: mockId, duration_minutes: dur, marks_correct: pos, marks_incorrect: neg, ...Object.fromEntries(["title","exam_name","exam_stage","exam_year","exam_date","shift","access_type","required_plan_code"].map(k=>[k,panel.querySelector("[data-ms-"+k+"]").value.trim()])) }
+    });
+    await loadMocksList();
+    setLiveStatus("Mock settings updated.");
+  } catch (err) {
+    alert("Mock settings update failed: " + err.message);
+  }
+}
+
+
+function normalizeNumericStem(text) {
+  return String(text ?? "")
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/\d+(?:\.\d+)?/g, "#")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function semanticTokenSignature(c) {
+  const stop = new Set(["the","and","for","with","from","that","this","find","value","of","in","on","to","is","are","a","an","if","then","given","what","how","many","each","per","total"]);
+  const words = String((c?.en || "") + " " + (c?.hi || ""))
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s+\-=*/^]/gu, " ")
+    .split(/\s+/)
+    .filter(w => w.length >= 2 && !stop.has(w));
+  return [...new Set(words)].sort().join("|");
+}
+
+function numericalVariantKey(c) {
+  const norm = x => normalizeNumericStem(x);
+  return /\d/.test(c?.en || "") || /\d/.test(c?.hi || "")
+    ? JSON.stringify([norm(c?.en), norm(c?.hi)])
+    : null;
+}
+
+function answerValueSignature(row) {
+  const i = "ABCD".indexOf(String(row.correct_answer || "").toUpperCase());
+  if (i < 0 || !Array.isArray(row.content?.options) || i >= row.content.options.length) return null;
+  return JSON.stringify([normalizeForMatch(row.content.options[i]), normalizeForMatch(row.content.options_hi?.[i] || "")]);
+}
+function detectReorderedAndConflictingDuplicates(groups) {
+  const findings = [];
+  const byStemAndAnswer = new Map();
+  const byStemOnly = new Map();
+  for (const g of groups) {
+    for (const r of (g.rows || [])) {
+      const c = r.content || {};
+      const optPairs = (c.options || []).map((en, i) => [normalizeForMatch(en), normalizeForMatch(c.options_hi?.[i] || "")]);
+      const sortedOpts = [...optPairs].map(p => JSON.stringify(p)).sort().join("||");
+      const stemSig = JSON.stringify([normalizeForMatch(c.en), normalizeForMatch(c.hi), sortedOpts]);
+      const ansKey = answerValueSignature(r);
+      if (byStemOnly.has(stemSig)) {
+        const prev = byStemOnly.get(stemSig);
+        if (prev.ans !== ansKey) {
+          findings.push({
+            kind: "conflicting_answer",
+            label: "Conflicting answer key on matching bilingual question",
+            detail: `${g.title}: ${c.en.slice(0, 80)} (prev ans ${prev.ans} vs ${ansKey})`
+          });
+        } else if (prev.order !== JSON.stringify(optPairs)) {
+          findings.push({
+            kind: "reordered",
+            label: "Reordered options detected (review option mapping)",
+            detail: `${g.title}: ${c.en.slice(0, 80)}`
+          });
+        }
+      } else {
+        byStemOnly.set(stemSig, { ans: ansKey, order: JSON.stringify(optPairs) });
+      }
+      const semKey = semanticTokenSignature(c);
+      if (semKey && semKey.split("|").length >= 4) {
+        if (byStemAndAnswer.has(semKey) && byStemAndAnswer.get(semKey) !== stemSig) {
+          findings.push({
+            kind: "semantic",
+            label: "Semantic similarity candidate (review only — no auto-merge)",
+            detail: `${g.title}: ${c.en.slice(0, 80)}`
+          });
+        } else {
+          byStemAndAnswer.set(semKey, stemSig);
+        }
+      }
+    }
+  }
+  return findings;
+}
+
+async function auditExistingBankVariantsAndDuplicates(groups, fetchPage) {
+  const batchNumKeys = new Map();
+  const batchNearKeys = new Map();
+  for (const g of groups) {
+    for (const r of (g.rows || [])) {
+      const nk = numericalVariantKey(r.content);
+      if (nk && !batchNumKeys.has(nk)) batchNumKeys.set(nk, r);
+      const dk = nearDuplicateKey(r.content);
+      if (!batchNearKeys.has(dk)) batchNearKeys.set(dk, r);
+    }
+  }
+  const flags = [];
+  const seenIds = new Set();
+  for (let offset = 0; ; offset += 50) {
+    const page = await fetchPage(offset);
+    if (!Array.isArray(page) || page.length > 50) throw new Error("Unexpected bank page");
+    for (const q of page) {
+      if (!q.question_id || seenIds.has(q.question_id)) throw new Error("Bank changed during scan; retry validation");
+      seenIds.add(q.question_id);
+      if (!Array.isArray(q.content?.options)) continue;
+      const bankNear = nearDuplicateKey(q.content);
+      if (batchNearKeys.has(bankNear)) {
+        const matchedRow = batchNearKeys.get(bankNear);
+        const ansConflict = matchedRow && matchedRow.correct_answer && q.correct_answer && answerValueSignature(matchedRow) !== answerValueSignature(q);
+        flags.push(
+          ansConflict
+            ? `CONFLICTING ANSWER in existing bank (${q.question_code}): ${q.content.en.slice(0, 70)}`
+            : `Existing bank duplicate/reorder match (${q.question_code}): ${q.content.en.slice(0, 70)}`
+        );
+      }
+      const bankNum = numericalVariantKey(q.content);
+      if (bankNum && batchNumKeys.has(bankNum)) {
+        const srcRow = batchNumKeys.get(bankNum);
+        if (normalizeForMatch(srcRow.content.en) !== normalizeForMatch(q.content.en)) {
+          flags.push(
+            `Numerical variant in existing bank (${q.question_code}, type=${q.type_id || "unassigned"}): keep separate master & link shared type_id — ${srcRow.content.en.slice(0, 65)}`
+          );
+        }
+      }
+    }
+    if (page.length < 50) break;
+  }
+  return flags;
+}
+
+function renderDuplicateReviewPanel(groups, flags) {
+  const panel = document.getElementById("duplicate-review-panel");
+  if (!panel) return;
+  panel.replaceChildren();
+  const extraFindings = detectReorderedAndConflictingDuplicates(groups);
+  const allItems = [
+    ...extraFindings.map(f => ({ kind: f.kind, text: `${f.label}: ${f.detail}` })),
+    ...(flags || []).map(f => ({
+      kind: /CONFLICTING/i.test(f) ? "conflicting_answer" : (/numerical variant/i.test(f) ? "numerical_variant" : "near"),
+      text: f
+    }))
+  ];
+  if (!allItems.length) return;
+  const box = document.createElement("div");
+  box.className = "p-3 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50/50 dark:bg-amber-950/20 space-y-2";
+  const title = document.createElement("div");
+  title.className = "font-extrabold text-amber-900 dark:text-amber-200";
+  title.textContent = `Duplicate & Numerical Variant Review Queue (${allItems.length}) — Uncertain matches are never auto-merged`;
+  box.append(title);
+
+  allItems.slice(0, 25).forEach((item, idx) => {
+    const row = document.createElement("div");
+    row.className = "p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2";
+    const desc = document.createElement("span");
+    desc.textContent = item.text;
+    row.append(desc);
+
+    const typeInput = document.createElement("input");
+    typeInput.placeholder = "Shared type_id (optional)";
+    typeInput.className = "px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs w-40";
+    row.append(typeInput);
+
+    const statusSpan = document.createElement("span");
+    statusSpan.className = "font-semibold text-slate-500";
+
+    const approveBtn = document.createElement("button");
+    approveBtn.type = "button";
+    approveBtn.textContent = item.kind === "numerical_variant" ? "Confirm Separate Variant & Type" : "Record Review Decision";
+    approveBtn.className = "px-2.5 py-1 rounded bg-teal-700 text-white font-bold";
+    approveBtn.onclick = async () => {
+      approveBtn.disabled = true;
+      try {
+        await callOwnerRpc("mockmint_hierarchy_merge_undo_v1", {
+          p_action: "record_duplicate_decision",
+          p_data: {
+            signature_key: `dup-${idx}-${item.kind}`,
+            match_kind: item.kind,
+            shared_type_id: typeInput.value.trim() || null,
+            decision: item.kind === "numerical_variant" ? "approved_separate_variant" : "approved_linked_appearance",
+            notes: item.text
+          }
+        });
+        statusSpan.textContent = "Recorded";
+      } catch (e) {
+        statusSpan.textContent = "Note: " + e.message;
+        approveBtn.disabled = false;
+      }
+    };
+    row.append(approveBtn, statusSpan);
+    box.append(row);
+  });
+  panel.append(box);
+}
+
+async function loadMergeHistory() {
+  const el = document.getElementById("taxonomy-merge-history");
+  if (!el) return;
+  try {
+    const merges = await callOwnerRpc("mockmint_hierarchy_merge_undo_v1", { p_action: "list_merges", p_data: {} });
+    if (!Array.isArray(merges) || !merges.length) {
+      el.textContent = "No hierarchy merge history recorded yet.";
+      return;
+    }
+    el.replaceChildren();
+    for (const m of merges) {
+      const card = document.createElement("div");
+      card.className = "p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2";
+      const srcPath = [m.source_snapshot?.exam, m.source_snapshot?.subject, m.source_snapshot?.chapter, m.source_snapshot?.topic].filter(Boolean).join(" / ");
+      const tgtPath = [m.target_snapshot?.exam, m.target_snapshot?.subject, m.target_snapshot?.chapter, m.target_snapshot?.topic].filter(Boolean).join(" / ");
+      const info = document.createElement("span");
+      info.textContent = `Merged "${srcPath}" -> "${tgtPath}" (${Number(m.affected_question_count || 0)} Qs) • ${m.undone_at ? "Undone (" + new Date(m.undone_at).toLocaleString() + ")" : "Active Merge"}`;
+      card.append(info);
+      if (!m.undone_at) {
+        const undoBtn = document.createElement("button");
+        undoBtn.type = "button";
+        undoBtn.textContent = "Undo Merge";
+        undoBtn.className = "px-2.5 py-1 rounded-lg bg-amber-600 text-white font-bold";
+        undoBtn.onclick = async () => {
+          if (!window.confirm("Undo this hierarchy merge? Affected question taxonomy mappings will be restored if unchanged since merge; historical attempts remain untouched.")) return;
+          undoBtn.disabled = true;
+          try {
+            await callOwnerRpc("mockmint_hierarchy_merge_undo_v1", { p_action: "undo_merge", p_data: { merge_id: m.merge_id } });
+            await loadTaxonomy("list", {});
+            await loadMergeHistory();
+            setLiveStatus("Hierarchy merge undone safely.");
+          } catch (err) {
+            alert("Undo blocked or failed: " + err.message);
+            undoBtn.disabled = false;
+          }
+        };
+        card.append(undoBtn);
+      }
+      el.append(card);
+    }
+  } catch (e) {
+    el.textContent = "Merge history unavailable until SQL patch is applied: " + e.message;
+  }
+}
+
+window.addEventListener('load', async () => {
+  try {
+    if (!sbClient || ownerBusy) return;
+    const session = unwrapRpc(await sbClient.auth.getSession())?.session;
+    if (!session) return;
+    const last = Number(sessionStorage.getItem(ownerActivityKey)||0);
+    if (!last || Date.now()-last>=SESSION_TIMEOUT_MS) throw Error('Session locked after inactivity.');
+    const user = unwrapRpc(await sbClient.auth.getUser())?.user;
+    if (user?.id !== EXPECTED_OWNER_UID) throw Error('Owner identity denied.');
+    if (unwrapRpc(await sbClient.auth.mfa.getAuthenticatorAssuranceLevel())?.currentLevel !== 'aal2') throw Error('MFA required.');
+    if (unwrapRpc(await sbClient.rpc('mockmint_is_secure_owner')) !== true) throw Error('Owner role denied.');
+    ownerSessionActive=true; armOwnerIdle(false);
+    if (!ownerSessionActive) return;
+    document.getElementById('owner-auth-screen').classList.add('hidden');
+    document.getElementById('owner-shell').classList.remove('hidden');
+    document.getElementById('owner-session-meta').textContent=`${user.email} • AAL2 Verified`;
+    selectOwnerSection('overview'); await refreshAllOwnerData();
+  } catch(e) { await signOutOwnerSession(e.message); }
+  finally { document.getElementById("owner-session-check").classList.add("hidden"); if (!ownerSessionActive) document.getElementById("owner-auth-screen").classList.remove("hidden"); }
+});
+(function initThemeOnLoad() {
+  try {
+    if (window.localStorage) {
+      if (localStorage.getItem("mockmint_theme_v14") === "dark") {
+        document.documentElement.classList.add("dark");
+      }
+    }
+  } catch (_) {}
+})();
+</script>
+<script>
+window.addEventListener('load',()=>{if(typeof renderMathInElement!=='function')return;const options={delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false},{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}],ignoredTags:['script','noscript','style','textarea','pre','code','option','input'],ignoredClasses:['katex','katex-display'],throwOnError:false};const render=e=>{if(e instanceof Element&&!e.closest('.katex, .katex-display, textarea, pre, code, script, style, input, select'))try{renderMathInElement(e,options)}catch(_){}};render(document.body);const observer=new MutationObserver(records=>{observer.disconnect();for(const r of records){if(r.type==='characterData')render(r.target.parentElement);else for(const n of r.addedNodes)render(n.nodeType===3?n.parentElement:n);}observer.observe(document.body,{childList:true,subtree:true,characterData:true});});observer.observe(document.body,{childList:true,subtree:true,characterData:true});});
+</script>
+</body>
+</html>
