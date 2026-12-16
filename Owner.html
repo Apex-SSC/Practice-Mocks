@@ -12,7 +12,7 @@
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 <script>
-  tailwind.config = {
+  if (window.tailwind) window.tailwind.config = {
     darkMode: 'class',
     theme: {
       extend: {
@@ -36,7 +36,28 @@
     aside#owner-sidebar { transform: translateX(0); transition: transform 0.2s ease; }
   }
 </style>
-</head>
+<style id="owner-refinement">:root{--owner-bg:#f4f8f5;--owner-nav:#e6f0e9;--owner-ink:#1d2f26;--owner-accent:#2f6f53;--owner-border:#d2e2d7}html.dark{--owner-bg:#181a1d;--owner-nav:#212428;--owner-ink:#eceff3;--owner-accent:#6fb896;--owner-border:#353a41}body{background:var(--owner-bg)!important;color:var(--owner-ink)}#owner-sidebar{background:var(--owner-nav)!important;color:var(--owner-ink)!important;border-color:var(--owner-border)!important}#owner-sidebar .text-white,#owner-sidebar .text-emerald-300,#owner-sidebar .text-slate-500{color:var(--owner-ink)!important}#owner-sidebar .owner-nav-btn{display:flex;align-items:center;gap:10px;min-height:42px;font-size:13px;position:relative}#owner-sidebar .owner-nav-btn svg{flex:none;color:var(--owner-accent)}#owner-sidebar .owner-nav-btn:hover,#owner-sidebar .owner-nav-btn[aria-current=page]{background:color-mix(in srgb,var(--owner-accent) 13%,transparent)!important;color:var(--owner-ink)!important}#owner-sidebar .owner-nav-btn[aria-current=page]{font-weight:800;border-left:3px solid var(--owner-accent)}#owner-top-title{font-size:20px;letter-spacing:-.02em}#owner-shell main{min-width:0}#owner-shell button:focus-visible,#owner-shell input:focus-visible{outline:2px solid var(--owner-accent);outline-offset:2px}@media(min-width:1024px){#owner-sidebar{position:sticky;top:0;height:100vh}}@media(max-width:1023px){#owner-sidebar.collapsed-mobile{transform:translateX(-100%)}}@media(max-width:640px){#owner-shell main{padding:12px}#owner-top-title{font-size:17px}}</style><style>#mm-employee-approval :is(input,select,textarea,button){padding:.65rem;margin:.3rem;max-width:95%;border:1px solid #94a3b8;border-radius:.65rem;background:inherit;color:inherit}#mm-employee-approval pre{overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}#mm-employee-approval details{padding:.8rem;border-bottom:1px solid #94a3b8}#mm-employee-approval details[open]>summary{border-left:4px solid #10b981;padding-left:.75rem;font-weight:700}#mm-employee-approval summary{cursor:pointer;overflow-wrap:anywhere}</style><style>
+:root{--studio:#047857;--wash:#edfaf5;--panel:#fff;--ink:#17312d;--line:#cbded7}
+:root[data-palette=blue]{--studio:#1d5b96;--wash:#f0f7ff;--ink:#182f49;--line:#caddef}
+:root[data-palette=warm]{--studio:#9e4624;--wash:#fff4ed;--ink:#462d22;--line:#edd8ce}
+:root.dark{--panel:#1e293b;--wash:#101928;--ink:#edf2fa;--line:#475569;color-scheme:dark}
+body{font-family:Inter,system-ui,sans-serif;background:var(--wash);color:var(--ink)}
+#staffDisplay{display:flex;flex-wrap:wrap;align-items:center;gap:.375rem;font-size:.875rem}
+#staffDisplay :is(button,select){width:auto;border:1px solid var(--line);border-radius:.6rem;background:var(--panel);color:var(--ink);padding:.45rem .7rem;margin:0;font:inherit}
+#staffDisplay button:hover,#staffDisplay button:focus-visible{outline:2px solid var(--studio)}
+#workNav [aria-current=true],.owner-nav-btn[aria-current=page]{background:var(--studio)!important;color:white!important;box-shadow:inset 4px 0 #a7f3d0}
+:is(#mm-dict-panel,#mm-closure,#mm-employee-approval,#mm-channel-form) :is(input,button,textarea,select){border:1px solid var(--line);padding:.65rem;border-radius:.65rem;margin:.25rem;max-width:95%;background:var(--panel);color:var(--ink);font:inherit}
+:is(#mm-dict-panel,#mm-closure,#mm-employee-approval) pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:24rem;overflow:auto}
+:is(#mm-dict-panel,#mm-closure,#mm-employee-approval,#mm-channel-form) button:hover{color:white;background:var(--studio)}
+#tasks :is(article,section,details),#login{border-color:var(--line);background:var(--panel);color:var(--ink)}
+#tasks button,#signin{background:var(--studio);color:white}
+#workNav{background:var(--panel);border:1px solid var(--line)}
+#workNav button:not([aria-current=true]){color:var(--ink)}
+#tasks textarea,#login input{font-size:1rem}
+#tasks button:disabled,button:disabled{opacity:.65;cursor:not-allowed}
+#owner-sidebar .owner-nav-btn{border-radius:.7rem}
+@media(max-width:760px){header:has(#staffDisplay){flex-wrap:wrap;gap:.5rem}#staffDisplay{font-size:.8rem}#staffDisplay :is(button,select){padding:.4rem}#mm-channel-form label{display:block}#mm-channel-form input{width:95%}#workNav{position:static}#tasks article{padding:.75rem}}
+</style></head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col">
 
 <!-- ==================== AUTH & TOTP MFA GATE ==================== -->
@@ -45,10 +66,10 @@
   <div class="w-full max-w-md bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-3xl p-7 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-5">
     <div class="flex items-center justify-between">
       <div class="flex items-center gap-2.5">
-        <span class="px-2.5 py-1 rounded-xl bg-emerald-400 text-slate-950 font-extrabold text-xs tracking-wider shadow">MINT</span>
+        <img alt="" width="44" height="44" style="width:2.75rem;height:2.75rem;object-fit:contain;flex:none" src="data:image/webp;base64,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">
         <div>
           <div class="text-base font-extrabold leading-tight">MockMint Owner Studio</div>
-          <div class="text-[11px] text-slate-500 dark:text-slate-400">Fresh Mocks &amp; Untimed Topic Practice</div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">Turn every mistake into your rank</div>
         </div>
       </div>
       <button type="button" onclick="toggleTheme()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold" aria-label="Toggle theme">◐</button>
@@ -62,7 +83,7 @@
     <form id="owner-login-form" onsubmit="handleOwnerSignIn(event)" class="space-y-3.5">
       <div>
         <label for="owner-email" class="block text-xs font-bold mb-1">Owner Account Email</label>
-        <input id="owner-email" name="email" type="email" autocomplete="username" required value="mockmint.owner@gmail.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+        <input id="owner-email" name="email" type="email" autocomplete="username" required placeholder="Authorized owner email" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
       </div>
       <div>
         <label for="owner-password" class="block text-xs font-bold mb-1">Owner Password</label>
@@ -91,7 +112,7 @@
         <span class="px-2.5 py-1 rounded-xl bg-emerald-400 text-slate-950 font-extrabold text-xs tracking-wider">MINT</span>
         <div>
           <div class="text-sm font-extrabold text-white leading-tight">MockMint</div>
-          <div class="text-[10px] text-emerald-300 font-semibold">Fresh Mocks &amp; Untimed Topic Practice</div>
+          <div class="text-[10px] text-emerald-300 font-semibold">Turn every mistake into your rank</div>
         </div>
       </div>
       <button type="button" onclick="toggleSidebar()" class="lg:hidden text-slate-400 hover:text-white text-sm font-bold" aria-label="Close navigation">✕</button>
@@ -99,34 +120,26 @@
 
     <div class="p-3 space-y-1 flex-1 overflow-y-auto custom-scroll text-xs font-semibold">
       <div class="px-3 pt-2 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Studio Workspace</div>
-      <button type="button" data-nav="overview" onclick="selectOwnerSection('overview')" class="owner-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left hover:bg-slate-800/80 transition">
-        <span>📊</span><span>Dashboard &amp; Health</span>
+      <button type="button" data-nav="overview" onclick="selectOwnerSection('overview')" class="owner-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left hover:bg-slate-800/80 transition"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18 M7 15v-4 M12 15V7 M17 15v-6"/></svg><span>Dashboard &amp; Health</span>
       </button>
-      <button type="button" data-nav="catalog" onclick="selectOwnerSection('catalog')" class="owner-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left hover:bg-slate-800/80 transition">
-        <span>🏛️</span><span>Exams, Hierarchy &amp; Mocks</span>
+      <button type="button" data-nav="catalog" onclick="selectOwnerSection('catalog')" class="owner-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left hover:bg-slate-800/80 transition"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18 M5 7v13h14V7 M3 7l9-4 9 4"/></svg><span>Exams, Hierarchy &amp; Mocks</span>
       </button>
-      <button type="button" data-nav="bank" onclick="selectOwnerSection('bank')" class="owner-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left hover:bg-slate-800/80 transition">
-        <span>✏️</span><span>Question Bank &amp; Editor</span>
+      <button type="button" data-nav="bank" onclick="selectOwnerSection('bank')" class="owner-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left hover:bg-slate-800/80 transition"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L20 8l-4-4L4 16z"/></svg><span>Question Bank &amp; Editor</span>
       </button>
-      <button type="button" data-nav="import" onclick="selectOwnerSection('import')" class="owner-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left hover:bg-slate-800/80 transition">
-        <span>📥</span><span>Bulk TXT Import</span>
+      <button type="button" data-nav="import" onclick="selectOwnerSection('import')" class="owner-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left hover:bg-slate-800/80 transition"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12 M7 10l5 5 5-5 M4 16v5h16v-5"/></svg><span>Bulk TXT Import</span>
       </button>
-      <button type="button" data-nav="verification" onclick="selectOwnerSection('verification')" class="owner-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left hover:bg-slate-800/80 transition">
-        <span>✓</span><span>Source Verification</span>
+      <button type="button" data-nav="verification" onclick="selectOwnerSection('verification')" class="owner-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left hover:bg-slate-800/80 transition"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4L19 6"/></svg><span>Source Verification</span>
       </button>
-      <button type="button" data-nav="reports" onclick="selectOwnerSection('reports')" class="owner-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left hover:bg-slate-800/80 transition">
-        <span>🚩</span><span>Student Reports</span>
+      <button type="button" data-nav="reports" onclick="selectOwnerSection('reports')" class="owner-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left hover:bg-slate-800/80 transition"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4h14l-3 5 3 5H5"/></svg><span>Student Reports</span>
       </button>
 
       <div class="px-3 pt-4 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Operations &amp; Access</div>
-      <button type="button" data-nav="team" onclick="selectOwnerSection('team')" class="owner-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left hover:bg-slate-800/80 transition">
-        <span>👥</span><span>Team, Roles &amp; Tasks</span>
+      <button type="button" data-nav="team" onclick="selectOwnerSection('team')" class="owner-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left hover:bg-slate-800/80 transition"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8"/></svg><span>Team, Roles &amp; Tasks</span>
       </button>
-      <button type="button" data-nav="business" onclick="selectOwnerSection('business')" class="owner-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left hover:bg-slate-800/80 transition">
-        <span>💼</span><span>Plans, Coupons &amp; Support</span>
+      <button type="button" data-nav="business" onclick="selectOwnerSection('business')" class="owner-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left hover:bg-slate-800/80 transition"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18v14H3z M8 7V3h8v4"/></svg><span>Plans, Coupons &amp; Support</span>
       </button>
-      <button type="button" data-nav="audit" onclick="selectOwnerSection('audit')" class="owner-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left hover:bg-slate-800/80 transition">
-        <span>🛡️</span><span>Audit Logs &amp; Security</span>
+      <button type="button" data-nav="typing" onclick="selectOwnerSection('typing')" class="owner-nav-btn w-full px-3 py-2.5 rounded-xl text-left"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 9h2 M11 9h2 M15 9h2 M7 15h10"/></svg><span>Typing Studio</span></button>
+<button type="button" data-nav="audit" onclick="selectOwnerSection('audit')" class="owner-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left hover:bg-slate-800/80 transition"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"/></svg><span>Audit Logs &amp; Security</span>
       </button>
     </div>
 
@@ -154,7 +167,24 @@
       </div>
 
       <div class="flex items-center gap-2 flex-wrap">
-        <span id="owner-live-status" role="status" aria-live="polite" class="text-xs font-semibold text-emerald-700 dark:text-emerald-300 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50">Ready</span>
+        <div id="staffDisplay" role="group" aria-label="Display settings">
+<select aria-label="Colour theme"><option value="green">Soft Mint Green</option><option value="blue">Powder Sky Blue</option><option value="warm">Warm Peach</option></select>
+<button type="button" aria-label="Decrease text size">A−</button><button type="button" aria-label="Increase text size">A+</button><output aria-live="polite" aria-label="Text size"></output></div>
+<script>
+(()=>{
+ const root=document.documentElement,bar=document.getElementById('staffDisplay'),pick=bar.querySelector('select');
+ let size=0;
+ try{pick.value=localStorage.getItem('mockmint_palette')||'green';size=Number(localStorage.getItem('mm_staff_scale'))||0}catch{}
+ function apply(delta){
+ size=Math.max(-2,Math.min(4,size+delta));
+ bar.querySelectorAll('button').forEach((b,i)=>b.disabled=size===(i?4:-2));
+ bar.querySelector('output').textContent=Math.round(100+size*6.25)+'%';
+ root.dataset.palette=pick.value||'green';root.style.fontSize=(100+size*6.25)+'%';
+ try{localStorage.setItem('mockmint_palette',root.dataset.palette);localStorage.setItem('mm_staff_scale',String(size))}catch{}
+ }
+ pick.onchange=()=>apply(0);bar.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>apply(i?1:-1));apply(0)
+})();
+</script><span id="owner-live-status" role="status" aria-live="polite" class="text-xs font-semibold text-emerald-700 dark:text-emerald-300 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50">Ready</span>
         <button type="button" onclick="refreshAllOwnerData()" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800">↻ Refresh</button>
         <button type="button" onclick="toggleTheme()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold" aria-label="Toggle theme">◐</button>
       </div>
@@ -326,7 +356,7 @@
           <div class="space-y-2">
             <label class="block text-xs font-bold">Select .TXT File(s) or Paste Question Blocks</label>
             <input type="file" id="imp-files" multiple accept=".txt" class="block w-full text-xs">
-            <textarea id="imp-paste" rows="6" placeholder="=== SSC CGL 2026 Shift 1 ===&#10;Q1. If $x + 1/x = 4$, find $x^2 + 1/x^2$. | यदि $x + 1/x = 4$ है, तो $x^2 + 1/x^2$ ज्ञात कीजिए।&#10;Subject: Maths&#10;Chapter: Algebra&#10;Topic: Identities&#10;Difficulty: easy&#10;A) 14 | 14&#10;B) 16 | 16&#10;C) 18 | 18&#10;D) 12 | 12&#10;ANS: A&#10;Explanation: $4^2 - 2 = 14$. | $4^2 - 2 = 14$।" class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono"></textarea>
+            <p class="text-xs">Optional TXT field: Dictionary_Type: QNT-ARI-PCT-003. Missing code remains unclassified for review.</p><textarea id="imp-paste" rows="6" placeholder="=== SSC CGL 2026 Shift 1 ===&#10;Q1. If $x + 1/x = 4$, find $x^2 + 1/x^2$. | यदि $x + 1/x = 4$ है, तो $x^2 + 1/x^2$ ज्ञात कीजिए।&#10;Subject: Maths&#10;Chapter: Algebra&#10;Topic: Identities&#10;Difficulty: easy&#10;A) 14 | 14&#10;B) 16 | 16&#10;C) 18 | 18&#10;D) 12 | 12&#10;ANS: A&#10;Explanation: $4^2 - 2 = 14$. | $4^2 - 2 = 14$।" class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono"></textarea>
           </div>
 
           <div class="flex flex-wrap gap-2">
@@ -373,8 +403,8 @@
             <h3 class="font-extrabold text-sm">Set Module Permission</h3>
             <input type="text" id="perm-uid" required placeholder="Employee User UUID" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono">
             <input type="text" id="perm-mod" required placeholder="Module (e.g., questions)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-            <input type="text" id="perm-act" required placeholder="Action (start, review, submit, edit)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-            <label class="flex items-center gap-2 font-bold"><input type="checkbox" id="perm-allowed" checked> Allowed</label>
+            <input type="text" id="perm-act" list="mm-permission-actions" required placeholder="Action (start, review, submit, edit)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+            <datalist id="mm-permission-actions"><option value="start"></option><option value="submit"></option><option value="review"></option><option value="search"></option><option value="create"></option><option value="edit"></option><option value="pyq_upload"></option><option value="original_upload"></option><option value="classify"></option><option value="verify"></option><option value="duplicate_review"></option><option value="classification_suggest"></option><option value="dictionary_suggest"></option><option value="test"></option><option value="resubmit"></option></datalist><label class="flex items-center gap-2 font-bold"><input type="checkbox" id="perm-allowed" checked> Allowed</label>
             <button type="submit" class="w-full py-2 rounded-xl bg-emerald-600 text-white font-bold">Save Permission</button>
           </form>
 
@@ -383,20 +413,29 @@
             <input type="text" id="task-uid" required placeholder="Active Employee UUID" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono">
             <input type="text" id="task-title" required placeholder="Task title" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
             <input type="text" id="task-mod" required placeholder="Module name" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-            <input id="task-question-id" placeholder="Question UUID (for question review)" class="w-full px-3 py-2 rounded-xl border">
+            <input id="task-question-id" placeholder="Question UUID or Mock UUID (mock_testing)" class="w-full px-3 py-2 rounded-xl border">
             <button type="submit" class="w-full py-2 rounded-xl bg-indigo-600 text-white font-bold">Assign Task</button>
           </form>
         </div>
 
         <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-2">
           <h3 class="text-sm font-extrabold">Live Team &amp; Tasks Roster</h3>
+          <div class="border rounded-xl p-3 space-y-2"><h3 class="font-bold">Admin testing task queue</h3><p class="text-xs">Owner view of assigned employee tasks. Existing server permissions apply.</p><label>Task status <select id="mm-admin-task-filter" class="border rounded p-1"><option value="all">All</option><option value="pending">Pending</option><option value="in_progress">In progress</option><option value="submitted">Submitted</option><option value="correction_required">Correction required</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></label><div id="mm-admin-task-queue" aria-live="polite"></div></div>
           <div id="owner-team-output" class="space-y-3 text-sm"></div>
         </div>
       </section>
 
       <!-- ==================== SECTION 8: BUSINESS STUDIO (PLANS, COUPONS, GRANTS, TICKETS) ==================== -->
-      <section id="sec-business" class="owner-section hidden space-y-5">
-        <div id="biz-overview-kpis" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+      <section id="sec-business" class="owner-section hidden space-y-5"><div class="p-4 border rounded-lg"><h3>Payment reconciliation</h3><p>Latest 200 ledger records. Provider settlement and refunds require separate verification.</p><button type="button" id="mm-reconcile-refresh" onclick="mmReconcile()">Load reconciliation</button><pre id="mm-reconcile-output" style="white-space:pre-wrap;overflow-wrap:anywhere" aria-live="polite"></pre><button type="button" onclick="mmEntitlementReview()">Review refund entitlement</button><button type="button" onclick="mmRefundQueue()">Load refund review queue</button><button type="button" onclick="mmRefundReconciliation()">Refund reconciliation</button><pre id="mm-refund-reconciliation" style="white-space:pre-wrap;overflow-wrap:anywhere" aria-live="polite"></pre><div id="mm-refund-queue" aria-live="polite"></div></div>
+        <form id="mm-channel-form" class="rounded-xl border p-4 space-y-3">
+<h2 class="font-bold">Student support links</h2>
+<p>Leave a field empty to hide that channel. Students can still submit tickets.</p>
+<label>WhatsApp with country code <input name="whatsapp" type="tel" maxlength="16" pattern="[+]?[1-9][0-9]{7,14}" class="rounded border p-2 bg-transparent"></label>
+<label>Telegram username <input name="telegram" maxlength="33" pattern="@?[a-zA-Z0-9_]{5,32}" class="rounded border p-2 bg-transparent"></label>
+<button type="submit" disabled class="px-3 py-2 rounded-lg text-white bg-emerald-700">Save support links</button>
+<button type="button" class="border rounded-lg p-2" onclick="loadSupportSettings()">Reload links</button>
+<p id="channel-status" role="status"></p></form>
+<div id="biz-overview-kpis"  class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
           <form onsubmit="handleBusinessAction(event, 'plan')" class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-2.5">
@@ -434,7 +473,361 @@
       </section>
 
       <!-- ==================== SECTION 9: AUDIT LOGS & SECURITY POSTURE ==================== -->
-      <section id="sec-audit" class="owner-section hidden space-y-4">
+      <section id="sec-typing" class="owner-section hidden space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h2 class="text-xl font-bold">Typing Studio Management</h2>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Independent typing entitlement, plan/coupon catalog, subscriber lifecycle, and passage/tutorial editorial studio. No payment gateway or collected revenue ledger is active.</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <button type="button" id="mmot-refresh-btn" onclick="mmOwnerTypingRefresh()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Refresh Studio Data</button>
+    </div>
+  </div>
+
+  <p id="mmot-status" role="status" class="text-xs font-semibold text-emerald-700 dark:text-emerald-300 min-h-[1.25rem]"></p>
+
+  <!-- KPI Summary Cards -->
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3" id="mmot-kpi-grid">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+      <div class="text-[11px] uppercase tracking-wider text-slate-500">Active Subs</div>
+      <div id="mmot-kpi-active" class="text-2xl font-extrabold mt-1 text-emerald-600 dark:text-emerald-400">0</div>
+    </div>
+    <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+      <div class="text-[11px] uppercase tracking-wider text-slate-500">Expired Subs</div>
+      <div id="mmot-kpi-expired" class="text-2xl font-extrabold mt-1 text-amber-600 dark:text-amber-400">0</div>
+    </div>
+    <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+      <div class="text-[11px] uppercase tracking-wider text-slate-500">Revoked Subs</div>
+      <div id="mmot-kpi-revoked" class="text-2xl font-extrabold mt-1 text-rose-600 dark:text-rose-400">0</div>
+    </div>
+    <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+      <div class="text-[11px] uppercase tracking-wider text-slate-500">Total Entitlements</div>
+      <div id="mmot-kpi-total" class="text-2xl font-extrabold mt-1">0</div>
+    </div>
+    <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+      <div class="text-[11px] uppercase tracking-wider text-slate-500">Coupon Redemptions</div>
+      <div id="mmot-kpi-redemptions" class="text-2xl font-extrabold mt-1">0</div>
+    </div>
+    <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+      <div class="text-[11px] uppercase tracking-wider text-slate-500">Recorded Attempts</div>
+      <div id="mmot-kpi-attempts" class="text-2xl font-extrabold mt-1">0</div>
+    </div>
+  </div>
+
+  <!-- Visual Breakdowns: Plan-Wise Distribution & Coupon Redemptions -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold">Plan-Wise Subscriber Breakdown</h3>
+        <span class="text-[11px] text-slate-500">Catalog rate shown; not collected revenue</span>
+      </div>
+      <div id="mmot-plan-bars" class="space-y-2.5 text-xs"></div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500">
+              <th class="py-1.5 pr-2">Plan</th>
+              <th class="py-1.5 px-2">Rate</th>
+              <th class="py-1.5 px-2">Active</th>
+              <th class="py-1.5 px-2">Expired</th>
+              <th class="py-1.5 px-2">Revoked</th>
+              <th class="py-1.5 pl-2">Total</th>
+            </tr>
+          </thead>
+          <tbody id="mmot-plan-breakdown-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold">Coupon Redemption Analytics</h3>
+        <span class="text-[11px] text-slate-500">Redemption count &amp; cap utilization</span>
+      </div>
+      <div id="mmot-coupon-bars" class="space-y-2.5 text-xs"></div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500">
+              <th class="py-1.5 pr-2">Coupon</th>
+              <th class="py-1.5 px-2">Plan</th>
+              <th class="py-1.5 px-2">Used / Cap</th>
+              <th class="py-1.5 px-2">Status</th>
+              <th class="py-1.5 pl-2">Expiry</th>
+            </tr>
+          </thead>
+          <tbody id="mmot-coupon-breakdown-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Plan & Coupon Management Forms -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <form class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-3" data-action="owner_plan" id="mmot-plan-form">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold">Create / Update Typing Plan</h3>
+        <button type="button" onclick="mmotResetForm('mmot-plan-form')" class="text-xs text-slate-500 underline">Clear</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <label class="block text-xs font-semibold">Plan Code
+          <input name="code" required placeholder="TYP_30D" class="mt-1 block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs uppercase" type="text">
+        </label>
+        <label class="block text-xs font-semibold">Plan Title
+          <input name="title" required placeholder="30-Day Typing Pass" class="mt-1 block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs" type="text">
+        </label>
+        <label class="block text-xs font-semibold">Catalog Price (INR)
+          <input name="price" required min="0" step="0.01" placeholder="0" class="mt-1 block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs" type="number">
+        </label>
+        <label class="block text-xs font-semibold">Duration (Days, 1–3650)
+          <input name="days" required min="1" max="3650" placeholder="30" class="mt-1 block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs" type="number">
+        </label>
+      </div>
+      <label class="inline-flex items-center gap-2 text-xs font-semibold">
+        <input type="checkbox" name="active" checked> Plan Active
+      </label>
+      <div>
+        <button class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold" type="submit">Save Plan</button>
+      </div>
+    </form>
+
+    <form class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-3" data-action="owner_coupon" id="mmot-coupon-form">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold">Create / Update Typing Coupon</h3>
+        <button type="button" onclick="mmotResetForm('mmot-coupon-form')" class="text-xs text-slate-500 underline">Clear</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <label class="block text-xs font-semibold">Coupon Code
+          <input name="code" required placeholder="TYPING100" class="mt-1 block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs uppercase" type="text">
+        </label>
+        <label class="block text-xs font-semibold">Target Plan Code
+          <input name="plan_code" required placeholder="TYP_30D" class="mt-1 block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs uppercase" type="text">
+        </label>
+        <label class="block text-xs font-semibold">Max Redemptions (Optional)
+          <input name="max_redemptions" min="1" placeholder="Unlimited" class="mt-1 block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs" type="number">
+        </label>
+        <label class="block text-xs font-semibold">Expires At (Optional ISO/Date)
+          <input name="expires_at" placeholder="2027-03-31T23:59:59Z" class="mt-1 block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs" type="text">
+        </label>
+      </div>
+      <label class="inline-flex items-center gap-2 text-xs font-semibold">
+        <input type="checkbox" name="active" checked> Coupon Active
+      </label>
+      <div>
+        <button class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold" type="submit">Save Coupon</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Subscriber Management: Grant, Renew, Revoke & Searchable Entitlements Table -->
+  <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h3 class="text-sm font-extrabold">Subscriber Entitlements — Grant, Renew &amp; Revoke</h3>
+      <span class="text-[11px] text-slate-500">Requires verified Owner MFA</span>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <form class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2" data-action="owner_grant" id="mmot-grant-form">
+        <div class="text-xs font-bold">Manual Activation / Grant</div>
+        <label class="block text-xs">User UUID
+          <input name="user_id" required placeholder="uuid" class="mt-1 block w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-xs font-mono" type="text">
+        </label>
+        <div class="grid grid-cols-2 gap-2">
+          <label class="block text-xs">Days
+            <input name="days" required min="1" max="3650" value="30" class="mt-1 block w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-xs" type="number">
+          </label>
+          <label class="block text-xs">Plan Code
+            <input name="plan_code" placeholder="TYP_30D" class="mt-1 block w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-xs uppercase" type="text">
+          </label>
+        </div>
+        <button class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold" type="submit">Grant Entitlement</button>
+      </form>
+
+      <form class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2" data-action="owner_renew" id="mmot-renew-form">
+        <div class="text-xs font-bold">Subscription Renewal / Extension</div>
+        <label class="block text-xs">User UUID
+          <input name="user_id" required placeholder="uuid" class="mt-1 block w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-xs font-mono" type="text">
+        </label>
+        <div class="grid grid-cols-2 gap-2">
+          <label class="block text-xs">Extend Days
+            <input name="days" required min="1" max="3650" value="30" class="mt-1 block w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-xs" type="number">
+          </label>
+          <label class="block text-xs">Plan Code
+            <input name="plan_code" placeholder="Optional" class="mt-1 block w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-xs uppercase" type="text">
+          </label>
+        </div>
+        <button class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold" type="submit">Renew Entitlement</button>
+      </form>
+
+      <form class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2" id="mmot-revoke-form" onsubmit="mmotSubmitRevoke(event)">
+        <div class="text-xs font-bold text-rose-600 dark:text-rose-400">Revoke Entitlement</div>
+        <label class="block text-xs">User UUID
+          <input name="user_id" required placeholder="uuid" class="mt-1 block w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-xs font-mono" type="text">
+        </label>
+        <label class="block text-xs">Revocation Reason
+          <input name="reason" placeholder="Optional audit reason" class="mt-1 block w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-xs" type="text">
+        </label>
+        <button class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold" type="submit">Revoke Access</button>
+      </form>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <input id="mmot-sub-search" oninput="mmotRenderEntitlements()" placeholder="Search subscriber by User UUID, plan, or source…" class="flex-1 min-w-[220px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs" type="search">
+      <select id="mmot-sub-filter" onchange="mmotRenderEntitlements()" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs">
+        <option value="all">All Statuses</option>
+        <option value="active">Active</option>
+        <option value="expired">Expired</option>
+        <option value="revoked">Revoked</option>
+        <option value="scheduled">Scheduled</option>
+      </select>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs border-collapse">
+        <thead>
+          <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500">
+            <th class="py-2 pr-2">User ID</th>
+            <th class="py-2 px-2">Status</th>
+            <th class="py-2 px-2">Plan</th>
+            <th class="py-2 px-2">Source</th>
+            <th class="py-2 px-2">Expires At</th>
+            <th class="py-2 pl-2">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="mmot-entitlements-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Passage & Tutorial Editorial Studio + Bulk TXT Upload -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <form class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-3" data-action="owner_content" id="mmot-content-form">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold">Create / Edit Passage or Tutorial</h3>
+        <button type="button" onclick="mmotResetContentForm()" class="text-xs text-slate-500 underline">New Record</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <label class="block text-xs font-semibold">Content Code
+          <input name="code" required placeholder="PASS_SSC_01" class="mt-1 block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs uppercase" type="text">
+        </label>
+        <label class="block text-xs font-semibold">Title
+          <input name="title" required placeholder="SSC CGL Skill Test Passage 01" class="mt-1 block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs" type="text">
+        </label>
+        <label class="block text-xs font-semibold">Content Kind
+          <select name="kind" onchange="mmotSyncModuleField()" class="mt-1 block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs">
+            <option value="passage">passage</option>
+            <option value="tutorial">tutorial</option>
+          </select>
+        </label>
+        <label class="block text-xs font-semibold">Language
+          <select name="language" class="mt-1 block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs">
+            <option value="en">en (English)</option>
+            <option value="hi">hi (Hindi)</option>
+            <option value="bilingual">bilingual (EN + HI)</option>
+          </select>
+        </label>
+        <label class="block text-xs font-semibold">Access Tier
+          <select name="access" class="mt-1 block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs">
+            <option value="premium">premium</option>
+            <option value="free">free</option>
+          </select>
+        </label>
+        <label class="block text-xs font-semibold">Workflow Status
+          <select name="status" class="mt-1 block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs">
+            <option value="draft">draft</option>
+            <option value="published">published</option>
+          </select>
+        </label>
+      </div>
+      <label class="block text-xs font-semibold">Module mapping for passages and tutorials (0–7)
+        <select name="module_index" class="mt-1 block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs">
+          <option value="">Unassigned (legacy)</option>
+          <option value="0">0 — Home row (asdfjkl;)</option>
+          <option value="1">1 — Extended home row (asdfghjkl;)</option>
+          <option value="2">2 — Upper row</option>
+          <option value="3">3 — Lower row</option>
+          <option value="4">4 — Complete alphabet</option>
+          <option value="5">5 — Numbers and symbols</option>
+          <option value="6">6 — Speed and accuracy</option>
+          <option value="7">7 — Exam preparation</option>
+        </select>
+      </label>
+      <label class="block text-xs font-semibold">Passage / Tutorial Body (1–30,000 chars)
+        <textarea name="body" required rows="5" placeholder="Enter practice passage or guided tutorial instructions…" class="mt-1 block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs font-mono"></textarea>
+      </label>
+      <div class="flex flex-wrap items-center gap-2">
+        <button class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold" type="submit">Save Content</button>
+      </div>
+    </form>
+
+    <!-- TXT Bulk Passage Uploader + Exam Profile Presets -->
+    <div class="space-y-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-3">
+        <h3 class="text-sm font-extrabold">Bulk TXT Passage Upload &amp; Validation</h3>
+        <p class="text-[11px] text-slate-500">Format blocks separated by blank lines or <code>---</code>: first line <code>CODE | Title | en|hi|bilingual | free|premium | draft|published</code> (or plain text block auto-coded). Max 30,000 chars per passage.</p>
+        <input id="mmot-txt-file" type="file" accept=".txt,text/plain" onchange="mmotReadTxtFile(this)" class="block w-full text-xs">
+        <textarea id="mmot-txt-raw" rows="4" oninput="mmotParseTxtPreview()" placeholder="PASS_TXT_01 | Administrative Practice | en | free | draft&#10;Accurate data entry requires steady rhythm and calm focus across timed intervals." class="block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs font-mono"></textarea>
+        <div id="mmot-txt-preview" class="text-xs space-y-1.5 max-h-40 overflow-y-auto"></div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="mmotParseTxtPreview()" class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold">Validate &amp; Preview</button>
+          <button type="button" id="mmot-txt-import-btn" onclick="mmotImportValidPassages()" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Import Valid Passages</button>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-2">
+        <h3 class="text-sm font-extrabold">Examination Profile Reference</h3>
+        <p class="text-xs text-slate-600 dark:text-slate-300">Generic timed practice runs in client/SQL; official SSC DEST/CPT error-threshold rules are documented as pending verification in Batch 4 before exam-mode lock.</p>
+        <div class="flex flex-wrap gap-2 text-xs">
+          <button type="button" onclick="mmotApplyPassagePreset('ssc_cgl_dest')" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-semibold">Load SSC DEST Template</button>
+          <button type="button" onclick="mmotApplyPassagePreset('hindi_kruti_uni')" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-semibold">Load Hindi Passage Template</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Searchable & Filterable Content Library Table -->
+  <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h3 class="text-sm font-extrabold">Passages &amp; Tutorials Catalog</h3>
+      <div class="flex flex-wrap items-center gap-2">
+        <input id="mmot-content-search" oninput="mmotRenderContent()" placeholder="Search code or title…" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs" type="search">
+        <select id="mmot-content-kind" onchange="mmotRenderContent()" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-xs">
+          <option value="all">All Kinds</option>
+          <option value="passage">Passages</option>
+          <option value="tutorial">Tutorials</option>
+        </select>
+        <select id="mmot-content-status" onchange="mmotRenderContent()" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-xs">
+          <option value="all">All Statuses</option>
+          <option value="published">Published</option>
+          <option value="draft">Draft</option>
+        </select>
+        <select id="mmot-content-lang" onchange="mmotRenderContent()" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-xs">
+          <option value="all">All Languages</option>
+          <option value="en">EN</option>
+          <option value="hi">HI</option>
+          <option value="bilingual">Bilingual</option>
+        </select>
+      </div>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs border-collapse">
+        <thead>
+          <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500">
+            <th class="py-2 pr-2">Code</th>
+            <th class="py-2 px-2">Title</th>
+            <th class="py-2 px-2">Kind</th>
+            <th class="py-2 px-2">Lang</th>
+            <th class="py-2 px-2">Mod</th>
+            <th class="py-2 px-2">Access</th>
+            <th class="py-2 px-2">Status</th>
+            <th class="py-2 pl-2">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="mmot-content-body"></tbody>
+      </table>
+    </div>
+  </div>
+</section><section id="sec-audit" class="owner-section hidden space-y-4">
         <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3">
           <h2 class="text-sm font-extrabold">Security Architecture &amp; Migration Readiness</h2>
           <div class="text-xs space-y-1.5 text-slate-600 dark:text-slate-300">
@@ -468,7 +861,7 @@
       <div><label class="block font-bold mb-1">Difficulty *</label><select id="qe-difficulty" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"><option value="easy">easy</option><option value="medium">medium</option><option value="hard">hard</option></select></div>
       <div><label class="block font-bold mb-1">Subtopic</label><input id="qe-subtopic" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></div>
       <div><label class="block font-bold mb-1">Concept ID</label><input id="qe-concept" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></div>
-      <div><label class="block font-bold mb-1">Type ID</label><input id="qe-type" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></div>
+      <div id="mm-editor-dict" class="space-y-2"></div><div><label class="block font-bold mb-1">Type ID</label><input id="qe-type" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></div>
       <div><label class="block font-bold mb-1">Correct Answer *</label><select id="qe-ans" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold"><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select></div>
     </div>
 
@@ -517,19 +910,19 @@
 <script>
 const SUPABASE_URL = "https://tcjloughtxmogxcpqdqw.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_4e-HHb_3M3iBERWuzwRxDg_Agoeb19u";
-const EXPECTED_OWNER_UID = "72fd9ea0-05ec-4e27-9b45-7ceb503854f9";
+const EXPECTED_OWNER_UID = "04c760ad-d6b7-45f8-b24c-e6689e35abef";
 const SESSION_TIMEOUT_MS = 15 * 60 * 1000;
 
 const sbClient = window.supabase
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-      auth: { persistSession: true, autoRefreshToken: true, storage: window.sessionStorage, storageKey: "mockmint-test-owner-auth", detectSessionInUrl: false }
+      auth: { persistSession: true, autoRefreshToken: true, storage: window.sessionStorage, storageKey: "mockmint-prod-owner-auth", detectSessionInUrl: false }
     })
   : null;
 
 let ownerSessionActive = false;
 let ownerGeneration = 0;
 let ownerLockTimer = null;
-const ownerActivityKey = 'mockmint-test-owner-last-activity';
+const ownerActivityKey = 'mockmint-prod-owner-last-activity';
 function armOwnerIdle(reset = false) {
   if (!ownerSessionActive) return;
   let last = Number(sessionStorage.getItem(ownerActivityKey) || 0);
@@ -774,6 +1167,20 @@ async function handleOwnerSignIn(ev) {
   }
 }
 
+let channelRequest=0;
+async function loadSupportSettings(save=false){
+ const f=document.getElementById('mm-channel-form'),msg=document.getElementById('channel-status'),button=f.querySelector('button[type=submit]');
+ const seq=++channelRequest;button.disabled=true;msg.textContent=save?'Saving…':'Loading…';
+ const payload=save?{...Object.fromEntries(new FormData(f)),revision:f.dataset.revision}:{};
+ if(!save)f.reset();
+ try{
+ const v=await callOwnerRpc('mm_support_channels',{p_action:save?'save':'get',p_data:payload});
+ if(seq!==channelRequest)return;
+ for(const key of ['whatsapp','telegram'])f.elements.namedItem(key).value=v[key]||'';
+ f.dataset.revision=v.revision;button.disabled=false;msg.textContent=save?'Links saved. Students will see them when they open Help & Support.':'';
+ }catch{if(seq===channelRequest)msg.textContent='Reload the saved links before editing. Check your Owner session.'}
+}
+document.getElementById('mm-channel-form').onsubmit=e=>{e.preventDefault();void loadSupportSettings(true)};
 function selectOwnerSection(secKey) {
   const titles = {
     overview: "Dashboard & Health",
@@ -784,6 +1191,7 @@ function selectOwnerSection(secKey) {
     reports: "Student Question Reports",
     team: "Team, Permissions & Tasks",
     business: "Plans, Coupons & Support",
+    typing: "Typing Studio",
     audit: "Audit Logs & Security Posture"
   };
   document.getElementById("owner-top-title").textContent = titles[secKey] || "Owner Studio";
@@ -793,14 +1201,16 @@ function selectOwnerSection(secKey) {
     const active = b.dataset.nav === secKey;
     b.classList.toggle("bg-emerald-500/20", active);
     b.classList.toggle("text-emerald-300", active);
+    if(active) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current");
   });
   document.getElementById("owner-sidebar")?.classList.add("collapsed-mobile");
 
+  if (secKey === "typing") mmOwnerTypingRefresh();
   if (secKey === "bank") loadBankQuestions(bankOffset);
   if (secKey === "verification") loadVerificationMocks();
   if (secKey === "team") loadTeamWorkspace();
   if (secKey === "audit") loadReleaseAudit();
-  if (secKey === "business") { loadBusinessWorkspace(); loadReleaseAudit(); }
+  if (secKey === "business") { loadSupportSettings(); loadBusinessWorkspace(); loadReleaseAudit(); }
   if (secKey === "catalog") { loadMocksList(); loadHierarchyExplorerData(); loadTaxonomy(); }
   if (secKey === "reports") loadOwnerStudentReports();
 }
@@ -870,7 +1280,16 @@ function renderMocksQueue() {
   const filter = document.getElementById("mock-status-filter")?.value || "all";
   const el = document.getElementById("owner-mocks-list");
   if (!el) return;
-  const list = filter === "all" ? cachedMocksList : cachedMocksList.filter(m => m.status === filter);
+  const safeMocks = cachedMocksList.filter(m => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(m.mock_id)));
+  const list = filter === "all" ? safeMocks : safeMocks.filter(m => m.status === filter);
+  let summary=document.getElementById('mm-queue-summary');
+  if(!summary){summary=document.createElement('div');summary.id='mm-queue-summary';summary.className='grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3';el.before(summary);}
+  summary.replaceChildren();
+  for(const status of ['draft','under_review','approved','published']){
+    const button=document.createElement('button');button.type='button';button.className='border rounded-xl p-3 text-left';button.textContent=status.replaceAll('_',' ')+': '+cachedMocksList.filter(m=>m.status===status).length;
+    button.onclick=()=>{const select=document.getElementById('mock-status-filter');if(select&&Array.from(select.options).some(o=>o.value===status)){select.value=status;renderMocksQueue();}};summary.append(button);
+  }
+
   if (!list.length) {
     el.innerHTML = `<div class="p-6 text-center text-xs text-slate-500 border border-dashed rounded-2xl">No mocks in this status filter.</div>`;
     return;
@@ -1085,6 +1504,7 @@ function openQuestionEditorByIndex(idx) {
   const modal = document.getElementById("question-editor-modal");
   modal.classList.remove("hidden");
   modal.classList.add("flex");
+  mmEditorDictionary(q).catch(e=>setLiveStatus(e.message));
 }
 
 function closeQuestionEditor() {
@@ -1134,6 +1554,7 @@ async function saveQuestionEditorChanges() {
     subtopic: document.getElementById("qe-subtopic").value.trim() || null,
     concept_id: document.getElementById("qe-concept").value.trim() || null,
     type_id: document.getElementById("qe-type").value.trim() || null,
+    dictionary_type: document.getElementById("mm-dict-type")?.value || null,
     difficulty: document.getElementById("qe-difficulty").value,
     content,
     correct_answer: document.getElementById("qe-ans").value,
@@ -1141,7 +1562,7 @@ async function saveQuestionEditorChanges() {
   };
 
   try {
-    const out = await callOwnerRpc("mockmint_bank_edit", {
+    const out = await callOwnerRpc("mockmint_dictionary_edit", {
       p_id: editingQuestion.question_id,
       p_version: editingQuestion.version,
       p_row: pRow
@@ -1176,7 +1597,7 @@ async function restoreQuestionSnapshot(snap) {
   if (!editingQuestion || !snap) return;
   if (!window.confirm("Restore this snapshot as a new draft version?")) return;
   try {
-    const out = await callOwnerRpc("mockmint_bank_edit", {
+    const out = await callOwnerRpc("mockmint_dictionary_edit", {
       p_id: editingQuestion.question_id,
       p_version: editingQuestion.version,
       p_row: {
@@ -1333,6 +1754,7 @@ function parseBulkTxtBlocks(rawText, fileName, defaults) {
       subtopic: fields.subtopic || null,
       concept_id: fields.conceptid || fields.concept_id || null,
       type_id: fields.typeid || fields.type_id || null,
+      dictionary_type: fields.dictionary_type || null,
       difficulty: diff,
       content: {
         en: enQ,
@@ -1345,6 +1767,7 @@ function parseBulkTxtBlocks(rawText, fileName, defaults) {
         en: expEn,
         ...(expHi ? { hi: expHi } : {})
       },
+      source_question_number: fields.source_question_number || (lines[0].match(/^Q(\d+)/i)?.[1]) || null,
       source_name: fields.sourcename || fileName,
       source_page: fields.sourcepage || null,
       source_code: fields.id || fields.questionid || null,
@@ -1361,7 +1784,7 @@ function parseBulkTxtBlocks(rawText, fileName, defaults) {
 // Conservative review-only matching: preserve mathematical operators and numbers.
 function validExamDate(v){if(!/^\d{4}-\d{2}-\d{2}$/.test(v||''))return false;const d=new Date(v+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v;}
 // Suggestions only: never merge questions or assign a difficulty from numeric resemblance.
-function numericalVariantKey(c){const norm=x=>String(x??'').normalize('NFC').toLowerCase().replace(/\d+(?:\.\d+)?/g,'#').replace(/\s+/g,' ').trim();return /\d/.test(c.en||'')?JSON.stringify([norm(c.en),norm(c.hi)]):null;}
+function mmBulkNumericalVariantKey(c){const norm=x=>String(x??'').normalize('NFC').toLowerCase().replace(/\d+(?:\.\d+)?/g,'#').replace(/\s+/g,' ').trim();return /\d/.test(c.en||'')?JSON.stringify([norm(c.en),norm(c.hi)]):null;}
 function nearDuplicateKey(c) {
   const norm = x => String(x ?? '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim().replace(/[?.।]+$/u, '').trim();
   return JSON.stringify([norm(c.en), norm(c.hi), c.options.map((v,i)=>JSON.stringify([norm(v),norm(c.options_hi?.[i])])).sort()]);
@@ -1379,7 +1802,7 @@ function auditBulkDuplicates(groups) {
       if (new Set(pairs).size !== 4 || new Set(c.options).size !== 4 || answer === undefined) { err("Ambiguous duplicate options or answer"); continue; }
       if (local.has(key)) err("Repeated question within the same mock");
       local.add(key);
-      const variant=numericalVariantKey(c);if(variant){const earlier=variants.get(variant);if(earlier&&earlier!==key)flags.push('Possible numerical variant — retain separate master; review shared type: '+c.en.slice(0,60));else variants.set(variant,key);}
+      const variant=mmBulkNumericalVariantKey(c);if(variant){const earlier=variants.get(variant);if(earlier&&earlier!==key)flags.push('Possible numerical variant — retain separate master; review shared type: '+c.en.slice(0,60));else variants.set(variant,key);}
       const prev = seen.get(key);
       if (prev && prev.answer !== answer) err("Conflicting answer for identical bilingual question");
       else if (prev && prev.order !== JSON.stringify(pairs)) flags.push("Reordered duplicate across mocks: " + c.en.slice(0,60));
@@ -1550,12 +1973,13 @@ async function commitBulkImport() {
   try {
     let done = 0;
     let questionCount = 0;
+    let pendingCount = 0;
     for (const g of parsedBulkGroups) {
       const payloadRows = g.rows.map(r => {
         const { _normStem, _normSortedOpts, _answerText, ...clean } = r;
         return clean;
       });
-      await callOwnerRpc("mockmint_bulk_v9", {
+      const result = await callOwnerRpc("mockmint_dictionary_bulk", {
         p_action: "import",
         p_data: {
           title: g.title,
@@ -1569,14 +1993,16 @@ async function commitBulkImport() {
           rows: payloadRows
         }
       });
+      setLiveStatus(`New: ${result.created}; linked: ${result.linked}`);
       done += 1;
-      questionCount += payloadRows.length;
+      pendingCount += Number(result.pending || 0);
+      questionCount += payloadRows.length - Number(result.pending || 0);
       setLiveStatus(`Imported ${done}/${parsedBulkGroups.length} draft mock(s)`);
     }
     parsedBulkGroups = [];
     document.getElementById("duplicate-review-panel").replaceChildren();
     await refreshAllOwnerData();
-    const message = `Successfully imported ${done} draft mock(s), ${questionCount} question appearances.`;
+    const message = `Successfully imported ${done} draft mock(s), ${questionCount} question appearances; ${pendingCount} pending duplicate reviews.`;
     document.getElementById("bulk-validation-report").textContent = message;
     setLiveStatus(message);
     alert(message);
@@ -1650,8 +2076,11 @@ async function resolveAppearanceVerification(appearanceId, version, btnEl) {
   }
 }
 
+function mmFilterAdminTasks(tasks,status){return (Array.isArray(tasks)?tasks:[]).filter(t=>t && (status==='all'||t.status===status));}
+function mmRenderAdminTasks(tasks){const out=document.getElementById('mm-admin-task-queue'),filter=document.getElementById('mm-admin-task-filter');if(!out||!filter)return;const render=()=>{out.replaceChildren();const rows=mmFilterAdminTasks(tasks,filter.value);if(!rows.length){out.textContent='No matching assigned tasks.';return;}for(const t of rows){const row=document.createElement('div');row.className='border rounded p-2 text-xs break-words';row.textContent=[t.title,t.module_name,t.status,t.assigned_to,t.target_id].filter(Boolean).join(' · ');out.append(row);}};filter.onchange=render;render();}
 async function loadTeamWorkspace() {
   const data = await callOwnerRpc("mockmint_team_v14", { p_action: "list", p_data: {} });
+  mmRenderAdminTasks(data.tasks);
   const out = document.getElementById("owner-team-output");
   out.replaceChildren();
   function line(text, actions) {
@@ -1663,8 +2092,10 @@ async function loadTeamWorkspace() {
     } out.append(row);
   }
   for(const e of data.team||[]) line(e.user_id+" — "+(e.is_active?"Active":"Inactive"),[[e.is_active?"Deactivate":"Activate","employee_active",{user_id:e.user_id,active:!e.is_active}]]);
-  for(const t of data.tasks||[]) line(t.title+" — "+t.status+" — "+t.assigned_to,t.status==="submitted" && !(t.module_name==="questions" && t.target_id)?[["Complete","review_task",{task_id:t.task_id,status:"completed"}],["Return for correction","review_task",{task_id:t.task_id,status:"correction_required"}],["Cancel","review_task",{task_id:t.task_id,status:"cancelled"}]]:[]);
+  for(const t of data.tasks||[]) line(t.title+" — "+t.status+" — "+t.assigned_to,t.status==="submitted" && !["questions","question_bank","mock_testing"].includes(t.module_name)?[["Complete","review_task",{task_id:t.task_id,status:"completed"}],["Return for correction","review_task",{task_id:t.task_id,status:"correction_required"}],["Cancel","review_task",{task_id:t.task_id,status:"cancelled"}]]:[]);
   for(const p of data.permissions||[]) line(p.user_id+" — "+p.module_name+" / "+p.action_name+" — "+(p.is_allowed?"Allowed":"Denied"),[]);
+  const mockReports=await callOwnerRpc("mm_admin_mock_v1",{p_action:"reports",p_data:{}});
+  for(const r of mockReports||[]){const panel=document.createElement("section");panel.className="p-3 border rounded-xl";const title=document.createElement("h3");title.textContent="Admin mock report · "+r.task_id;panel.append(title);const detail=document.createElement("pre");detail.style.whiteSpace="pre-wrap";detail.textContent=JSON.stringify(r.report,null,2);panel.append(detail);out.append(panel);if(r.task_status==='submitted'){const note=mmEl(panel,'textarea');note.placeholder='Decision reason, at least 15 characters';for(const decision of ['approved','correction_required','rejected'])mmBtn(panel,decision.replaceAll('_',' '),async()=>{await callOwnerRpc('mm_admin_mock_v1',{p_action:'decide',p_data:{task_id:r.task_id,decision,note:note.value}});await loadTeamWorkspace()})}}
   const reviews=await callOwnerRpc("mockmint_owner_content_v14",{p_action:"list",p_data:{}});
   for(const r of reviews||[]){const panel=document.createElement("section");panel.className="p-4 border rounded-xl space-y-3 border-slate-300 dark:border-slate-700";const info=document.createElement("p");info.textContent=`Question ${r.question_code} (${r.question_id}) · reviewed v${r.question_version} / current v${r.current_version} — ${r.review_notes}`;panel.append(info);if(r.proposed_edit){const preview=document.createElement("div");const v=r.proposed_edit;for(const [label,value] of [["English question",v.content?.en],["Hindi question",v.content?.hi],["Options",v.content?.options?.join(" | ")],["Hindi options",v.content?.options_hi?.join(" | ")],["Correct answer",v.correct_answer],["English explanation",v.explanation?.en],["Hindi explanation",v.explanation?.hi]]){const line=document.createElement("p");line.textContent=label+": "+(value||"Not provided");preview.append(line)}panel.append(preview)}const note=document.createElement("textarea");note.placeholder="Owner decision note";note.className="block w-full p-3 rounded-lg border bg-transparent";panel.append(note);for(const [label,decision] of [["Accept recommendation","approved"],["Return for correction","correction_required"],["Reject","rejected"]]){const b=document.createElement("button");b.textContent=label;b.className="mr-2 px-3 py-2 border rounded-lg font-semibold";b.onclick=async()=>{b.disabled=true;try{await callOwnerRpc("mockmint_owner_content_v14",{p_action:"resolve",p_data:{review_id:r.review_id,decision,note:note.value}});await loadTeamWorkspace()}catch(e){alert(e.message);b.disabled=false}};panel.append(b)}out.append(panel)}
   if(!out.children.length) out.textContent="No employees, tasks or permissions yet.";
@@ -1688,7 +2119,7 @@ async function handleTeamAction(ev, action) {
   };
   try {
     if(action==="task" && payloadMap.task.module==="questions" && !payloadMap.task.question_id) throw Error("Select a question UUID for question review.");
-    if(action==="task" && payloadMap.task.module==="questions") await callOwnerRpc("mockmint_owner_content_v14",{p_action:"assign",p_data:payloadMap.task}); else await callOwnerRpc("mockmint_owner_workspace", { p_action: action, p_data: payloadMap[action] });
+    if(action==="task" && payloadMap.task.module==="mock_testing") await callOwnerRpc("mm_admin_mock_v1",{p_action:"assign",p_data:{user_id:payloadMap.task.user_id,mock_id:payloadMap.task.question_id}}); else if(action==="task" && payloadMap.task.module==="questions") await callOwnerRpc("mockmint_owner_content_v14",{p_action:"assign",p_data:payloadMap.task}); else await callOwnerRpc("mockmint_owner_workspace", { p_action: action, p_data: payloadMap[action] });
     await loadTeamWorkspace();
     setLiveStatus("Team operation completed.");
   } catch (err) {
@@ -2152,5 +2583,582 @@ window.addEventListener('load', async () => {
 <script>
 window.addEventListener('load',()=>{if(typeof renderMathInElement!=='function')return;const options={delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false},{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}],ignoredTags:['script','noscript','style','textarea','pre','code','option','input'],ignoredClasses:['katex','katex-display'],throwOnError:false};const render=e=>{if(e instanceof Element&&!e.closest('.katex, .katex-display, textarea, pre, code, script, style, input, select'))try{renderMathInElement(e,options)}catch(_){}};render(document.body);const observer=new MutationObserver(records=>{observer.disconnect();for(const r of records){if(r.type==='characterData')render(r.target.parentElement);else for(const n of r.addedNodes)render(n.nodeType===3?n.parentElement:n);}observer.observe(document.body,{childList:true,subtree:true,characterData:true});});observer.observe(document.body,{childList:true,subtree:true,characterData:true});});
 </script>
-</body>
+<script>
+(() => {
+  let mmotState = { summary: {}, plans: [], coupons: [], entitlements: [], redemptions: [], content: [] };
+  let mmotParsedBatch = [];
+
+  function mmotSetStatus(msg, isError = false) {
+    const el = document.getElementById("mmot-status");
+    if (!el) return;
+    el.textContent = msg || "";
+    el.className = isError
+      ? "text-xs font-semibold text-rose-600 dark:text-rose-400 min-h-[1.25rem]"
+      : "text-xs font-semibold text-emerald-700 dark:text-emerald-300 min-h-[1.25rem]";
+  }
+
+  function mmotEsc(v) {
+    return String(v ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function mmotRenderKpis(summary) {
+    const s = summary || {};
+    const setVal = (id, n) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = String(Number(n) || 0);
+    };
+    setVal("mmot-kpi-active", s.active_subscribers);
+    setVal("mmot-kpi-expired", s.expired_subscribers);
+    setVal("mmot-kpi-revoked", s.revoked_subscribers);
+    setVal("mmot-kpi-total", s.total_entitlements);
+    setVal("mmot-kpi-redemptions", s.coupon_redemptions);
+    setVal("mmot-kpi-attempts", s.total_attempts);
+  }
+
+  function mmotRenderPlanBreakdown(summary) {
+    const rows = Array.isArray(summary?.plan_breakdown) ? summary.plan_breakdown : [];
+    const barsEl = document.getElementById("mmot-plan-bars");
+    const tbody = document.getElementById("mmot-plan-breakdown-body");
+    if (!barsEl || !tbody) return;
+
+    if (!rows.length) {
+      barsEl.innerHTML = '<div class="text-slate-500">No typing plans or plan subscriber assignments yet.</div>';
+      tbody.innerHTML = '<tr><td colspan="6" class="py-2 text-slate-500">No records</td></tr>';
+      return;
+    }
+
+    const maxSub = Math.max(1, ...rows.map(r => Number(r.total_subscribers) || 0));
+    barsEl.innerHTML = rows.map(r => {
+      const tot = Number(r.total_subscribers) || 0;
+      const act = Number(r.active_count) || 0;
+      const pct = Math.round((tot / maxSub) * 100);
+      return `<div class="space-y-1">
+        <div class="flex justify-between font-semibold">
+          <span>${mmotEsc(r.plan_code)} — ${mmotEsc(r.title)}</span>
+          <span>${act} active / ${tot} total</span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+          <div class="h-full bg-emerald-500" style="width:${pct}%"></div>
+        </div>
+      </div>`;
+    }).join("");
+
+    tbody.innerHTML = rows.map(r => `
+      <tr class="border-b border-slate-100 dark:border-slate-800/70">
+        <td class="py-1.5 pr-2 font-mono font-semibold">${mmotEsc(r.plan_code)}</td>
+        <td class="py-1.5 px-2">₹${mmotEsc(Number(r.price || 0).toFixed(2))}</td>
+        <td class="py-1.5 px-2 text-emerald-600 font-bold">${Number(r.active_count) || 0}</td>
+        <td class="py-1.5 px-2 text-amber-600">${Number(r.expired_count) || 0}</td>
+        <td class="py-1.5 px-2 text-rose-600">${Number(r.revoked_count) || 0}</td>
+        <td class="py-1.5 pl-2 font-bold">${Number(r.total_subscribers) || 0}</td>
+      </tr>
+    `).join("");
+  }
+
+  function mmotRenderCouponBreakdown(summary) {
+    const rows = Array.isArray(summary?.coupon_breakdown) ? summary.coupon_breakdown : [];
+    const barsEl = document.getElementById("mmot-coupon-bars");
+    const tbody = document.getElementById("mmot-coupon-breakdown-body");
+    if (!barsEl || !tbody) return;
+
+    if (!rows.length) {
+      barsEl.innerHTML = '<div class="text-slate-500">No typing coupons configured yet.</div>';
+      tbody.innerHTML = '<tr><td colspan="5" class="py-2 text-slate-500">No coupons</td></tr>';
+      return;
+    }
+
+    const maxUsed = Math.max(1, ...rows.map(r => Number(r.redeemed_count) || 0));
+    barsEl.innerHTML = rows.map(r => {
+      const used = Number(r.redeemed_count) || 0;
+      const cap = r.max_redemptions ? Number(r.max_redemptions) : null;
+      const pct = cap ? Math.min(100, Math.round((used / Math.max(1, cap)) * 100)) : Math.min(100, Math.round((used / maxUsed) * 100));
+      return `<div class="space-y-1">
+        <div class="flex justify-between font-semibold">
+          <span>${mmotEsc(r.code)} (${mmotEsc(r.plan_code)})</span>
+          <span>${used}${cap ? ' / ' + cap : ' redeemed'}</span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+          <div class="h-full bg-indigo-500" style="width:${pct}%"></div>
+        </div>
+      </div>`;
+    }).join("");
+
+    tbody.innerHTML = rows.map(r => `
+      <tr class="border-b border-slate-100 dark:border-slate-800/70">
+        <td class="py-1.5 pr-2 font-mono font-semibold">${mmotEsc(r.code)}</td>
+        <td class="py-1.5 px-2 font-mono">${mmotEsc(r.plan_code)}</td>
+        <td class="py-1.5 px-2">${Number(r.redeemed_count) || 0}${r.max_redemptions ? ' / ' + Number(r.max_redemptions) : ''}</td>
+        <td class="py-1.5 px-2">${r.active ? '<span class="text-emerald-600 font-semibold">Active</span>' : '<span class="text-slate-400">Inactive</span>'}</td>
+        <td class="py-1.5 pl-2">${r.expires_at ? mmotEsc(String(r.expires_at).slice(0, 10)) : 'None'}</td>
+      </tr>
+    `).join("");
+  }
+
+  window.mmotRenderEntitlements = function () {
+    const tbody = document.getElementById("mmot-entitlements-body");
+    if (!tbody) return;
+    const q = (document.getElementById("mmot-sub-search")?.value || "").trim().toLowerCase();
+    const st = document.getElementById("mmot-sub-filter")?.value || "all";
+    const list = (mmotState.entitlements || []).filter(e => {
+      if (st !== "all" && String(e.status || "").toLowerCase() !== st) return false;
+      if (!q) return true;
+      return `${e.user_id || ""} ${e.plan_code || ""} ${e.source || ""}`.toLowerCase().includes(q);
+    });
+
+    if (!list.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="py-3 text-slate-500">No matching subscriber entitlements.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = list.map(e => {
+      const uid = String(e.user_id || "");
+      const status = String(e.status || "none");
+      const badgeClass =
+        status === "active" ? "text-emerald-600 font-bold" :
+        status === "revoked" ? "text-rose-600 font-bold" :
+        status === "expired" ? "text-amber-600 font-semibold" : "text-slate-500";
+      return `<tr class="border-b border-slate-100 dark:border-slate-800/70">
+        <td class="py-2 pr-2 font-mono">${mmotEsc(uid)}</td>
+        <td class="py-2 px-2 ${badgeClass}">${mmotEsc(status)}</td>
+        <td class="py-2 px-2 font-mono">${mmotEsc(e.plan_code || "—")}</td>
+        <td class="py-2 px-2">${mmotEsc(e.source || "—")}</td>
+        <td class="py-2 px-2">${e.expires_at ? mmotEsc(String(e.expires_at).replace("T", " ").slice(0, 19)) : "—"}</td>
+        <td class="py-2 pl-2 space-x-1.5 whitespace-nowrap">
+          <button type="button" onclick="mmotPrefillRenew('${mmotEsc(uid)}')" class="px-2 py-1 rounded bg-sky-600/15 text-sky-700 dark:text-sky-300 font-semibold">Renew</button>
+          <button type="button" onclick="mmotQuickRevoke('${mmotEsc(uid)}')" class="px-2 py-1 rounded bg-rose-600/15 text-rose-700 dark:text-rose-300 font-semibold">Revoke</button>
+        </td>
+      </tr>`;
+    }).join("");
+  };
+
+  window.mmotPrefillRenew = function (uid) {
+    const form = document.getElementById("mmot-renew-form");
+    if (!form) return;
+    form.elements.user_id.value = uid;
+    form.elements.user_id.focus();
+  };
+
+  window.mmotQuickRevoke = async function (uid) {
+    const reason = prompt(`Revoke typing entitlement for user ${uid}? Enter optional reason:`);
+    if (reason === null) return;
+    try {
+      await callOwnerRpc("mockmint_typing_manage", {
+        p_action: "owner_revoke",
+        p_data: { user_id: uid, reason }
+      });
+      mmotSetStatus(`Revoked entitlement for ${uid}.`);
+      await mmOwnerTypingRefresh();
+    } catch (err) {
+      mmotSetStatus(err.message, true);
+    }
+  };
+
+  window.mmotSubmitRevoke = async function (ev) {
+    ev.preventDefault();
+    const form = ev.currentTarget;
+    const uid = form.elements.user_id.value.trim();
+    const reason = form.elements.reason.value.trim();
+    if (!uid) return;
+    if (!confirm(`Confirm revoking typing access for user ${uid}?`)) return;
+    const btn = form.querySelector("button[type='submit']");
+    if (btn) btn.disabled = true;
+    try {
+      await callOwnerRpc("mockmint_typing_manage", {
+        p_action: "owner_revoke",
+        p_data: { user_id: uid, reason }
+      });
+      form.reset();
+      mmotSetStatus(`Revoked typing access for ${uid}.`);
+      await mmOwnerTypingRefresh();
+    } catch (err) {
+      mmotSetStatus(err.message, true);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  };
+
+  window.mmotRenderContent = function () {
+    const tbody = document.getElementById("mmot-content-body");
+    if (!tbody) return;
+    const q = (document.getElementById("mmot-content-search")?.value || "").trim().toLowerCase();
+    const kind = document.getElementById("mmot-content-kind")?.value || "all";
+    const status = document.getElementById("mmot-content-status")?.value || "all";
+    const lang = document.getElementById("mmot-content-lang")?.value || "all";
+
+    const list = (mmotState.content || []).filter(c => {
+      if (kind !== "all" && c.kind !== kind) return false;
+      if (status !== "all" && c.status !== status) return false;
+      if (lang !== "all" && (c.language || "en") !== lang) return false;
+      if (!q) return true;
+      return `${c.code || ""} ${c.title || ""}`.toLowerCase().includes(q);
+    });
+
+    if (!list.length) {
+      tbody.innerHTML = '<tr><td colspan="8" class="py-3 text-slate-500">No passages or tutorials match the filter.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = list.map(c => {
+      const code = String(c.code || "");
+      const nextStatus = c.status === "published" ? "draft" : "published";
+      const nextLabel = c.status === "published" ? "Move to Draft" : "Publish";
+      return `<tr class="border-b border-slate-100 dark:border-slate-800/70">
+        <td class="py-2 pr-2 font-mono font-semibold">${mmotEsc(code)}</td>
+        <td class="py-2 px-2">${mmotEsc(c.title || "")}</td>
+        <td class="py-2 px-2">${mmotEsc(c.kind || "")}</td>
+        <td class="py-2 px-2 uppercase">${mmotEsc(c.language || "en")}</td>
+        <td class="py-2 px-2">${c.module_index != null ? mmotEsc(c.module_index) : "—"}</td>
+        <td class="py-2 px-2">${mmotEsc(c.access || "")}</td>
+        <td class="py-2 px-2 font-semibold ${c.status === "published" ? "text-emerald-600" : "text-amber-600"}">${mmotEsc(c.status || "")}</td>
+        <td class="py-2 pl-2 space-x-1.5 whitespace-nowrap">
+          <button type="button" onclick="mmotEditContent('${mmotEsc(code)}')" class="px-2 py-1 rounded bg-slate-200 dark:bg-slate-800 font-semibold">Edit</button>
+          <button type="button" onclick="mmotToggleContentStatus('${mmotEsc(code)}', '${nextStatus}')" class="px-2 py-1 rounded bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 font-semibold">${nextLabel}</button>
+        </td>
+      </tr>`;
+    }).join("");
+  };
+
+  window.mmotEditContent = async function (code) {
+    try {
+      const item = await callOwnerRpc("mockmint_typing_manage", {
+        p_action: "owner_content_get",
+        p_data: { code }
+      });
+      if (!item) {
+        mmotSetStatus(`Content ${code} not found.`, true);
+        return;
+      }
+      const f = document.getElementById("mmot-content-form");
+      if (!f) return;
+      f.elements.code.value = item.code || "";
+      f.elements.title.value = item.title || "";
+      f.elements.kind.value = item.kind || "passage";
+      f.elements.language.value = item.language || "en";
+      f.elements.access.value = item.access || "premium";
+      f.elements.status.value = item.status || "draft";
+      f.elements.module_index.value = item.module_index != null ? String(item.module_index) : "";
+      f.elements.body.value = item.body || "";
+      mmotSetStatus(`Loaded ${code} into editor.`);
+      f.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    } catch (err) {
+      mmotSetStatus(err.message, true);
+    }
+  };
+
+  window.mmotToggleContentStatus = async function (code, status) {
+    try {
+      await callOwnerRpc("mockmint_typing_manage", {
+        p_action: "owner_content_status",
+        p_data: { code, status }
+      });
+      mmotSetStatus(`Updated ${code} status to ${status}.`);
+      await mmOwnerTypingRefresh();
+    } catch (err) {
+      mmotSetStatus(err.message, true);
+    }
+  };
+
+  window.mmotResetContentForm = function () {
+    const f = document.getElementById("mmot-content-form");
+    if (!f) return;
+    f.reset();
+    mmotSetStatus("Editor cleared for new passage or tutorial.");
+  };
+
+  window.mmotResetForm = function (id) {
+    const f = document.getElementById(id);
+    if (f) f.reset();
+  };
+
+  window.mmotSyncModuleField = function () {
+    const f = document.getElementById("mmot-content-form");
+    if (!f) return;
+    if (f.elements.kind.value === "passage" && !f.elements.module_index.value) {
+      f.elements.module_index.value = "";
+    }
+  };
+
+  window.mmotApplyPassagePreset = function (presetKey) {
+    const f = document.getElementById("mmot-content-form");
+    if (!f) return;
+    if (presetKey === "ssc_cgl_dest") {
+      f.elements.code.value = "SSC_DEST_SAMPLE_01";
+      f.elements.title.value = "SSC DEST Official Style Practice Passage";
+      f.elements.kind.value = "passage";
+      f.elements.language.value = "en";
+      f.elements.access.value = "premium";
+      f.elements.status.value = "draft";
+      f.elements.module_index.value = "7";
+      f.elements.body.value = "Administrative efficiency in central ministries relies on accurate record keeping, timely dispatch of correspondence, and careful verification of numerical figures before final approval.";
+    } else {
+      f.elements.code.value = "HINDI_PASS_SAMPLE_01";
+      f.elements.title.value = "हिंदी अभ्यास अनुच्छेद 01";
+      f.elements.kind.value = "passage";
+      f.elements.language.value = "hi";
+      f.elements.access.value = "free";
+      f.elements.status.value = "draft";
+      f.elements.module_index.value = "";
+      f.elements.body.value = "नियमित अभ्यास और शांत एकाग्रता से टाइपिंग की गति तथा शुद्धता दोनों में सुधार होता है।";
+    }
+    mmotSetStatus("Loaded template into editorial form; review and save when ready.");
+  };
+
+  window.mmotReadTxtFile = function (input) {
+    const file = input?.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const ta = document.getElementById("mmot-txt-raw");
+      if (ta) ta.value = String(reader.result || "");
+      mmotParseTxtPreview();
+    };
+    reader.readAsText(file);
+  };
+
+  window.mmotParseTxtPreview = function () {
+    const raw = (document.getElementById("mmot-txt-raw")?.value || "").trim();
+    const box = document.getElementById("mmot-txt-preview");
+    mmotParsedBatch = [];
+    if (!box) return;
+    if (!raw) {
+      box.innerHTML = '<div class="text-slate-500">No TXT passage blocks entered.</div>';
+      return;
+    }
+
+    const blocks = raw.split(/\r?\n\s*(?:---|\r?\n)\s*/).map(b => b.trim()).filter(Boolean);
+    const items = blocks.map((blk, idx) => {
+      const lines = blk.split(/\r?\n/);
+      let code = `TXT_PASS_${String(idx + 1).padStart(2, "0")}`;
+      let title = `Imported Passage ${idx + 1}`;
+      let language = "en";
+      let access = "premium";
+      let status = "draft";
+      let body = blk;
+      let module_index = 7; let moduleValid = true;
+
+      if (lines.length >= 2 && lines[0].includes("|")) {
+        const parts = lines[0].split("|").map(s => s.trim());
+        code = (parts[0] || code).toUpperCase().replace(/[^A-Z0-9_]/g, "_").slice(0, 40);
+        title = (parts[1] || title).slice(0, 120);
+        if (["en", "hi", "bilingual"].includes((parts[2] || "").toLowerCase())) language = parts[2].toLowerCase();
+        if (["free", "premium"].includes((parts[3] || "").toLowerCase())) access = parts[3].toLowerCase();
+        if (["draft", "published"].includes((parts[4] || "").toLowerCase())) status = parts[4].toLowerCase();
+        body = lines.slice(1).join("\n").trim();
+        if(parts[5]){moduleValid=/^[1-8]$/.test(parts[5]);module_index=Number(parts[5])-1;}
+      }
+
+      const valid = Boolean(moduleValid && code && title && body.length >= 1 && body.length <= 30000);
+      return { code, title, kind: "passage", language, access, status, body, module_index, valid, error: valid ? "" : "Invalid length or missing title/body" };
+    });
+
+    mmotParsedBatch = items;
+    const validCount = items.filter(x => x.valid).length;
+    box.innerHTML = `<div class="font-semibold">Parsed ${items.length} block(s) — ${validCount} valid</div>` + items.map(it =>
+      `<div class="p-2 rounded border ${it.valid ? "border-emerald-500/40 bg-emerald-500/5" : "border-rose-500/40 bg-rose-500/5"}">
+        <span class="font-mono font-bold">${mmotEsc(it.code)}</span> · ${mmotEsc(it.title)} · <span class="uppercase">${mmotEsc(it.language)}</span> · ${mmotEsc(it.access)} · ${mmotEsc(it.status)} (${it.body.length} chars)
+        ${it.valid ? "" : `<div class="text-rose-600 font-semibold">${mmotEsc(it.error)}</div>`}
+      </div>`
+    ).join("");
+  };
+
+  window.mmotImportValidPassages = async function () {
+    mmotParseTxtPreview();
+    const validItems = mmotParsedBatch.filter(x => x.valid);
+    if (!validItems.length) {
+      mmotSetStatus("No valid TXT passage blocks to import.", true);
+      return;
+    }
+    const btn = document.getElementById("mmot-txt-import-btn");
+    if (btn) btn.disabled = true;
+    let saved = 0;
+    try {
+      for (const item of validItems) {
+        await callOwnerRpc("mockmint_typing_manage", {
+          p_action: "owner_content",
+          p_data: {
+            code: item.code,
+            title: item.title,
+            kind: "passage",
+            language: item.language,
+            access: item.access,
+            status: item.status,
+            module_index: item.module_index,
+            body: item.body
+          }
+        });
+        saved++;
+      }
+      mmotSetStatus(`Imported ${saved} passage(s) from TXT batch.`);
+      await mmOwnerTypingRefresh();
+    } catch (err) {
+      mmotSetStatus(`Imported ${saved}/${validItems.length}; error: ${err.message}`, true);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  };
+
+  window.mmOwnerTypingRefresh = async function () {
+    try {
+      mmotSetStatus("Loading Typing Studio records…");
+      const data = await callOwnerRpc("mockmint_typing_manage", { p_action: "owner_list", p_data: {} });
+      mmotState = {
+        summary: data?.summary || {},
+        plans: Array.isArray(data?.plans) ? data.plans : [],
+        coupons: Array.isArray(data?.coupons) ? data.coupons : [],
+        entitlements: Array.isArray(data?.entitlements) ? data.entitlements : [],
+        redemptions: Array.isArray(data?.redemptions) ? data.redemptions : [],
+        content: Array.isArray(data?.content) ? data.content : []
+      };
+      mmotRenderKpis(mmotState.summary);
+      mmotRenderPlanBreakdown(mmotState.summary);
+      mmotRenderCouponBreakdown(mmotState.summary);
+      mmotRenderEntitlements();
+      mmotRenderContent();
+      mmotSetStatus("Typing Studio records synchronized.");
+    } catch (err) {
+      mmotSetStatus(err.message, true);
+    }
+  };
+
+  document.querySelectorAll("#sec-typing form[data-action]").forEach(form => {
+    form.addEventListener("submit", async ev => {
+      ev.preventDefault();
+      const action = form.dataset.action;
+      const btn = form.querySelector("button[type='submit']");
+      if (btn) btn.disabled = true;
+      const fd = new FormData(form);
+      const data = {};
+      for (const [k, v] of fd.entries()) data[k] = typeof v === "string" ? v.trim() : v;
+      if (form.elements.active) data.active = Boolean(form.elements.active.checked);
+      if (data.price !== undefined && data.price !== "") data.price = Number(data.price);
+      if (data.days !== undefined && data.days !== "") data.days = Number(data.days);
+      if (data.max_redemptions === "") delete data.max_redemptions;
+      if (data.expires_at === "") delete data.expires_at;
+      if (data.module_index === "") delete data.module_index;
+
+      try {
+        await callOwnerRpc("mockmint_typing_manage", { p_action: action, p_data: data });
+        mmotSetStatus(`Saved (${action}).`);
+        await mmOwnerTypingRefresh();
+      } catch (err) {
+        mmotSetStatus(err.message, true);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+  });
+})();
+</script><script>
+async function mmReconcile(){const b=document.getElementById('mm-reconcile-refresh'),o=document.getElementById('mm-reconcile-output');if(b.disabled)return;b.disabled=true;o.textContent='Loading…';try{const rows=await callOwnerRpc('mm_payment_reconciliation_v1',{});o.textContent=Array.isArray(rows)&&rows.length?rows.map(r=>[r.id,r.mock_plan,r.typing_plan,'₹'+(r.amount_paise/100).toFixed(2),r.status,r.review_status,r.provider_order,r.provider_payment].filter(Boolean).join(' | ')).join('\n'):'No ledger records.';}catch(e){o.textContent='Reconciliation unavailable or owner MFA required.';}finally{b.disabled=false;}}
+async function mmEntitlementReview(){const id=prompt('Confirmed refund order UUID');if(!id)return;try{const snapshot=await callOwnerRpc('mm_entitlement_snapshot_v1',{p_order:id.trim()});const out=document.getElementById('mm-refund-reconciliation');out.textContent=JSON.stringify(snapshot,null,2);if(snapshot.reviewed)return;const reason=prompt('Review reason (10+ characters). Partial refunds retain access. Review all existing subscriptions before adjusting.');if(!reason||reason.trim().length<10)return;const mock=prompt('Linked mock expiry in ISO format, or blank to retain access','');if(mock===null)return;const typing=prompt('Typing expiry in ISO format, or blank to retain access','');if(typing===null)return;if(!confirm('Record this entitlement decision?'))return;const result=await callOwnerRpc('mm_entitlement_review_v1',{p_order:id.trim(),p_snapshot:snapshot,p_mock_expiry:mock.trim()||null,p_typing_expiry:typing.trim()||null,p_reason:reason.trim()});out.textContent=JSON.stringify(result,null,2);}catch(e){alert('Entitlement review unavailable: '+safeRpcMessage(e));}}
+async function mmRefundReconciliation(){const out=document.getElementById('mm-refund-reconciliation');out.textContent='Loading…';try{const rows=await callOwnerRpc('mm_refund_reconciliation_v2',{});out.textContent=JSON.stringify(rows,null,2);}catch(e){out.textContent='Reconciliation unavailable';}}
+async function mmRefundQueue(){const out=document.getElementById('mm-refund-queue');out.textContent='Loading…';try{const rows=await callOwnerRpc('mm_refund_portal_v2',{p_owner:true});out.replaceChildren();for(const r of rows){const item=document.createElement('div');item.textContent=[r.id,'₹'+(r.amount_paise/100).toFixed(2),r.reason,r.execution_status||r.status].join(' | ');if(r.status==='requested')for(const approve of [true,false]){const b=document.createElement('button');b.type='button';b.textContent=approve?'Approve request only':'Reject request';b.onclick=async()=>{if(!confirm('Record review decision? No money will move.'))return;for(const x of item.querySelectorAll('button'))x.disabled=true;try{await callOwnerRpc('mm_review_refund_v2',{p_id:r.id,p_approve:approve});await mmRefundQueue();}catch(e){item.append(document.createTextNode(' Review failed; refresh queue.'));}};item.append(b);}out.append(item);}if(!rows.length)out.textContent='No requests.';}catch(e){out.textContent='Refund queue unavailable or owner MFA required.';}}
+
+let mmNodesCache=null;
+async function mmManage(action,data={}){return callOwnerRpc('mockmint_dictionary_manage',{p_action:action,p_data:data});}
+async function mmNodes(){return mmNodesCache||(mmNodesCache=await mmManage('nodes'));}
+function mmEl(p,tag,text){const e=document.createElement(tag);if(text!=null)e.textContent=text;p.append(e);return e;}
+function mmBtn(p,text,fn){const b=mmEl(p,'button',text);b.type='button';b.className='px-3 py-2 border rounded-lg';b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){alert(e.message)}finally{b.disabled=false}};return b;}
+function mmSelect(p,rows,placeholder){const s=mmEl(p,'select');s.className='block w-full border rounded p-2 bg-transparent';s.add(new Option(placeholder,''));for(const n of rows)s.add(new Option(n.label+' — '+n.path,n.path));return s;}
+async function mmEditorDictionary(q){const host=document.getElementById('mm-editor-dict');host.replaceChildren();const nodes=await mmNodes();const identity=await mmManage('identity',{question_id:q.question_id});if(editingQuestion!==q)return;mmEl(host,'p','Master key: '+(identity?.question_key||'Pending classification'));let parent=null;const selects=[];const chain=[];let node=nodes.find(n=>n.path===identity?.type_path);while(node){chain.unshift(node.path);node=nodes.find(n=>n.path===node.parent_path)};for(const [i,k] of ['subject','group','chapter','concept','type'].entries()){const sel=mmSelect(host,[],k);selects.push(sel);if(k==='type')sel.id='mm-dict-type';sel.onchange=()=>{for(let j=i+1;j<selects.length;j++){selects[j].replaceChildren(new Option(['subject','group','chapter','concept','type'][j],''));if(j===i+1&&sel.value)for(const n of nodes.filter(n=>n.parent_path===sel.value))selects[j].add(new Option(n.label,n.path));}};for(const n of nodes.filter(n=>n.kind===k&&n.parent_path===parent))sel.add(new Option(n.label,n.path));sel.value=chain[i]||'';parent=sel.value||'__none__';}}
+function mmClassificationPanel(host){
+ const wrap=mmEl(host,'details');wrap.className='p-4 border rounded-xl space-y-3';mmEl(wrap,'summary','Question classification · inventory and migration');
+ const filters={}, rpc=(p_action,p_data={})=>callOwnerRpc('mm_classification_v2',{p_action,p_data});
+ for(const k of ['exam','subject','chapter','concept','type']){
+ const input=filters[k]=mmEl(wrap,'input');input.placeholder=k==='exam'?'Exam (exact)':k;input.className='border rounded p-2 m-1 bg-transparent';}
+ const category=mmEl(wrap,'select');category.className='border rounded p-2 bg-transparent';
+ for(const k of ['','unmapped','ambiguous','partial','incorrect','classified','duplicates','missing','missing_identity'])category.add(new Option(k||'All records',k));
+ const status=mmEl(wrap,'p'),progress=mmEl(wrap,'progress'),tools=mmEl(wrap,'div'),list=mmEl(wrap,'div'),report=mmEl(wrap,'pre');
+ report.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;max-height:25rem;overflow:auto';
+ let offset=0,choices=[],matched=0;
+ async function refresh(next=0){
+ const request=++refresh.ticket;const query=Object.fromEntries(Object.entries(filters).map(([k,v])=>[k,v.value.trim()]));
+ const data=await rpc('inventory',{...query,offset:next,category:category.value});
+ if(request!==refresh.ticket)return;offset=next;matched=data.matched;choices=[];list.replaceChildren();
+ progress.max=data.total||1;progress.value=data.counts?.classified||0;
+ status.textContent=progress.value+' classified of '+data.total+' · '+Object.entries(data.counts||{}).map(([k,n])=>k+' '+n).join(' · ')+' · Showing '+(data.rows.length?offset+1:0)+'–'+(offset+data.rows.length)+' of '+matched;
+ const nodes=await mmNodes();
+ for(const row of data.rows){
+ const card=mmEl(list,'article');card.className='p-3 border rounded-xl my-2';
+ const check=mmEl(card,'input');check.type='checkbox';check.disabled=row.category==='missing_identity';check.setAttribute('aria-label','Select '+row.question_code);
+ mmEl(card,'strong',' '+row.question_code+' · '+row.category+' · '+row.evidence);
+ mmEl(card,'p',row.stem);mmEl(card,'p',[row.subject,row.chapter,row.topic,row.subtopic,row.type_id].filter(Boolean).join(' / '));
+ mmEl(card,'p','Proposed '+(row.proposal||'manual review')+' · '+row.appearances.length+' appearances'+(row.peers>1?' · duplicate group '+row.duplicate_group:''));
+ const choice={check,row,type:row.proposal};choices.push(choice);
+ mmBtn(card,'Correct classification',async()=>{
+ const branch=mmEl(card,'div');choice.type=null;check.checked=false;
+ function draw(box,parent,level){
+ const select=mmSelect(box,nodes.filter(x=>x.kind===level[0]&&(x.parent_path||'')===parent),'Choose '+level[0]);
+ const next=mmEl(box,'div');select.onchange=()=>{next.replaceChildren();choice.type=null;if(!select.value)return;if(level.length===1)choice.type=select.value;else draw(next,select.value,level.slice(1))}}
+ draw(branch,'',['subject','group','chapter','concept','type']);
+ });
+ mmBtn(card,'History',async()=>{report.textContent=JSON.stringify(await rpc('history',{question_id:row.question_id}),null,2);report.scrollIntoView()});
+ }}
+ refresh.ticket=0;const selected=()=>choices.filter(c=>c.check.checked).map(c=>{if(!c.type)throw Error('Choose a type for '+c.row.question_code);return {question_id:c.row.question_id,snapshot:c.row.snapshot,type:c.type}});
+ mmBtn(tools,'Refresh inventory',()=>refresh());mmBtn(tools,'Previous',()=>refresh(Math.max(0,offset-50)));mmBtn(tools,'Next',()=>offset+50<matched&&refresh(offset+50));
+ mmBtn(tools,'Preview selected',async()=>{const rows=selected();const data=await rpc('preview',{rows});report.textContent=JSON.stringify(data.preview,null,2);report.scrollIntoView();
+ const batch=crypto.randomUUID();mmBtn(report,'Approve these '+rows.length+' changes',async()=>{
+ if(JSON.stringify(rows)!==JSON.stringify(selected()))throw Error('Selection changed. Preview again.');
+ if(!confirm('Apply the previewed changes?'))return;const old=status.textContent;await rpc('approve',{rows,batch});await refresh();report.textContent='Batch '+batch+'\nBefore '+old+'\nAfter '+status.textContent;
+ })});
+ const undo=mmEl(wrap,'input');undo.placeholder='Batch UUID from history';undo.className='p-2 border bg-transparent';
+ mmBtn(wrap,'Reverse batch',async()=>{if(!undo.value||!confirm('Restore the previous classifications for this batch?'))return;const result=await rpc('rollback',{batch:crypto.randomUUID(),original:undo.value.trim()});await refresh();report.textContent=JSON.stringify(result,null,2)});
+}
+
+async function mmDictionaryPanel(){const p=document.getElementById('mm-dict-panel');p.replaceChildren();const nodes=await mmNodes();mmEl(p,'h3','Dictionary Manager');mmClassificationPanel(p);const search=mmEl(p,'input');search.placeholder='Search code or label';const results=mmEl(p,'pre');search.oninput=()=>{const q=search.value.toLowerCase();results.textContent=nodes.filter(n=>(n.path+' '+n.label).toLowerCase().includes(q)).slice(0,50).map(n=>n.path+' — '+n.label).join('\n')};search.oninput();const kind=mmSelect(p,['subject','group','chapter','concept','type'].map(k=>({path:k,label:k})),'New node kind');const parent=mmSelect(p,[],'Parent');kind.onchange=()=>{parent.replaceChildren(new Option('Parent',''));const k={group:'subject',chapter:'group',concept:'chapter',type:'concept'}[kind.value];for(const n of nodes.filter(n=>n.kind===k))parent.add(new Option(n.label+' — '+n.path,n.path))};const code=mmEl(p,'input');code.placeholder='Code (automatic for type)';const label=mmEl(p,'input');label.placeholder='New label';mmBtn(p,'Add dictionary node',async()=>{await mmManage('add',{kind:kind.value,parent:parent.value,code:code.value,label:label.value});mmNodesCache=null;await mmDictionaryPanel()});mmEl(p,'h3','Employee classification suggestions');for(const r of await mmManage('suggestions')){const a=mmEl(p,'div');mmEl(a,'p',r.question_id+' → '+r.type_path+' — '+r.note);for(const d of ['approved','rejected'])mmBtn(a,d,async()=>{await mmManage('resolve',{id:r.id,decision:d});await mmDictionaryPanel()})}}
+const mmPanel=document.createElement('details');mmPanel.className='p-4 border rounded-xl';mmPanel.innerHTML='<summary>Dictionary Manager (Owner MFA)</summary><div id="mm-dict-panel"></div>';document.getElementById('sec-bank').prepend(mmPanel);mmPanel.addEventListener('toggle',()=>{if(mmPanel.open)mmDictionaryPanel().catch(e=>{document.getElementById('mm-dict-panel').textContent=e.message})});
+
+
+async function mmClosurePanel(){
+ const p=document.getElementById('mm-closure');p.replaceChildren();
+ const out=mmEl(p,'pre'); const show=x=>out.textContent=JSON.stringify(x,null,2);
+ const rpc=(a,d={})=>callOwnerRpc('mockmint_dictionary_closure',{p_action:a,p_data:d});
+ const key=mmEl(p,'input');key.placeholder='Master key or alias';
+ mmBtn(p,'Find key',async()=>show(await callOwnerRpc('mockmint_dictionary_key_search',{p_key:key.value.trim()})));
+ mmBtn(p,'Find stored identities / appearances',async()=>show(await callOwnerRpc('mockmint_dictionary_identity_search',{p_key:key.value.trim()})));
+ mmBtn(p,'Unclassified questions',async()=>show(await rpc('unclassified')));
+ mmBtn(p,'Migrate existing exact type codes (100)',async()=>{if(confirm('Classify up to 100 existing exact type codes?'))show(await rpc('classify_batch'));});
+ mmBtn(p,'Duplicate review queue',async()=>show(await callOwnerRpc('mockmint_dictionary_review',{p_action:'list',p_data:{}})));
+ const rid=mmEl(p,'input');rid.placeholder='Review ID';
+ for(const decision of ['reject_import','needs_manual_correction'])mmBtn(p,decision,async()=>show(await callOwnerRpc('mockmint_dictionary_review',{p_action:'resolve',p_data:{id:rid.value,decision}})));
+ const candidate=mmEl(p,'input');candidate.placeholder='Candidate master UUID from review queue';
+ mmBtn(p,'Inspect PYQ candidate',async()=>show(await callOwnerRpc('mockmint_dictionary_pyq_review',{p_action:'inspect',p_review:Number(rid.value)})));
+ mmBtn(p,'Approve PYQ link',async()=>{if(confirm('Verify equivalent wording, numbers, options, media and answer before linking.'))show(await callOwnerRpc('mockmint_dictionary_pyq_review',{p_action:'approve',p_review:Number(rid.value),p_question:candidate.value.trim()}));});
+ mmEl(p,'h3','Rejected PYQ correction');
+ const correction=(action,data={})=>callOwnerRpc('mockmint_pyq_correction',{p_action:action,p_data:data});
+ let loaded=null; const reason=mmEl(p,'textarea');reason.placeholder='Reason for rejection';
+ const fields={}; for(const name of ['en','hi','A','B','C','D','A Hindi','B Hindi','C Hindi','D Hindi','answer','difficulty','solution English','solution Hindi']){mmEl(p,'label',name);fields[name]=mmEl(p,'textarea');fields[name].className='block w-full border rounded p-2 bg-transparent';}
+ mmBtn(p,'List rejected PYQs',async()=>show(await correction('list')));
+ mmBtn(p,'Load PYQ for correction / rejection',async()=>{loaded=null;const data=await correction('inspect',{id:rid.value});const d=data.review,r=d.incoming.row,c=r.content;fields.en.value=c.en||'';fields.hi.value=c.hi||'';for(const [i,k] of ['A','B','C','D'].entries()){fields[k].value=c.options[i]||'';fields[k+' Hindi'].value=c.options_hi?.[i]||'';}fields.answer.value=r.correct_answer;fields.difficulty.value=r.difficulty;fields['solution English'].value=r.explanation?.en||'';fields['solution Hindi'].value=r.explanation?.hi||'';reason.value=d.rejection_reason||'';loaded=d;show(data);});
+ const current=()=>{if(!loaded||String(loaded.id)!==rid.value.trim())throw Error('Load the selected review first');return {id:loaded.id,revision:loaded.correction_revision};};
+ mmBtn(p,'Reject PYQ with reason',async()=>{show(await correction('reject',{...current(),reason:reason.value}));loaded=null;});
+ mmBtn(p,'Resubmit corrected PYQ',async()=>{const keys=['A','B','C','D'],hi=keys.map(k=>fields[k+' Hindi'].value);const content={en:fields.en.value,hi:fields.hi.value,options:keys.map(k=>fields[k].value),...(hi.some(Boolean)?{options_hi:hi}:{})};show(await correction('resubmit',{...current(),content,answer:fields.answer.value.trim().toUpperCase(),difficulty:fields.difficulty.value.trim().toLowerCase(),explanation:{en:fields['solution English'].value,hi:fields['solution Hindi'].value}}));loaded=null;});
+ mmBtn(p,'Approve original link',async()=>{if(confirm('Confirm the questions are identical, including numerical values and answer.'))show(await callOwnerRpc('mockmint_dictionary_approve_original',{p_review:Number(rid.value),p_question:candidate.value.trim()}));});
+ mmEl(p,'h3','Original TXT batch (no examination date or shift)');
+ const txt=mmEl(p,'textarea');txt.placeholder='Paste normal Q1 / A–D / ANS / Dictionary_type blocks';
+ mmBtn(p,'Import original TXT drafts',async()=>{const parsed=parseBulkTxtBlocks(txt.value,'original.txt',{exam:'Original',stage:'',date:'',shift:'',duration:1,positive:1,negative:0,subject:''});if(parsed.issues.length)throw Error(parsed.issues.map(x=>x.reason).join('; '));const rows=parsed.groups.flatMap(g=>g.rows).map(({_normStem,_normSortedOpts,_answerText,...r})=>r);if(!rows.length||rows.length>100||rows.some(r=>!r.dictionary_type))throw Error('Provide 1–100 questions with Dictionary_type');show(await callOwnerRpc('mockmint_dictionary_original_batch',{p_rows:rows}));});
+ mmEl(p,'h3','Create original question');
+ const nodes=await mmNodes();let parent=null;const selectors=[];
+ for(const kind of ['subject','group','chapter','concept','type']){const sel=mmSelect(p,[],kind);selectors.push(sel);sel.onchange=()=>refresh(selectors.indexOf(sel)+1);}
+ function refresh(i){for(let j=i;j<selectors.length;j++){const sel=selectors[j];sel.replaceChildren(new Option(['Subject','Group','Chapter','Concept','Type'][j],''));for(const n of nodes.filter(n=>n.kind===['subject','group','chapter','concept','type'][j]&&n.parent_path===(j?selectors[j-1].value:null)))sel.add(new Option(n.label,n.path));}}refresh(0);
+ const field=(label)=>{mmEl(p,'label',label);const e=mmEl(p,'textarea');e.className='block w-full border rounded p-2';return e;};
+ const en=field('English question'),hi=field('Hindi question'),opts=Array.from({length:4},(_,i)=>field('English option '+ 'ABCD'[i])),hopts=Array.from({length:4},(_,i)=>field('Hindi option '+ 'ABCD'[i])),ex=field('English solution'),hx=field('Hindi solution');
+ const answer=mmSelect(p,'ABCD'.split('').map(x=>({label:x,path:x})),'Answer');const diff=mmSelect(p,['easy','medium','hard'].map(x=>({label:x,path:x})),'Difficulty');
+ mmBtn(p,'Save original draft',async()=>{if(!en.value.trim()||opts.some(x=>!x.value.trim())||!answer.value||!diff.value||!selectors[4].value)throw Error('Complete required fields');if(hopts.some(x=>x.value.trim())&&hopts.some(x=>!x.value.trim()))throw Error('Complete all Hindi options');show(await callOwnerRpc('mockmint_dictionary_original',{p_row:{dictionary_type:selectors[4].value,difficulty:diff.value,content:{en:en.value.trim(),hi:hi.value.trim(),options:opts.map(x=>x.value.trim()),...(hopts.some(x=>x.value.trim())?{options_hi:hopts.map(x=>x.value.trim())}:{})},correct_answer:answer.value,explanation:{en:ex.value,hi:hx.value}}}));});
+}
+const mmClosure=document.createElement('details');mmClosure.innerHTML='<summary>Question closure tools (Owner MFA)</summary><div id="mm-closure"></div>';document.getElementById('sec-import').prepend(mmClosure);mmClosure.addEventListener('toggle',()=>{if(mmClosure.open)mmClosurePanel().catch(e=>document.getElementById('mm-closure').textContent=e.message)});
+
+
+async function mmEmployeeApprovalPanel(){
+ const p=document.getElementById('mm-employee-approval');p.replaceChildren();
+ const rpc=(a,d={})=>callOwnerRpc('mockmint_employee_questions_v2',{p_action:a,p_data:d});
+ const taskRpc=(a,d={})=>callOwnerRpc('mockmint_owner_task_v2',{p_action:a,p_data:d});const taskBox=mmEl(p,'details');mmEl(taskBox,'summary','Manage assigned tasks');const reviewer=mmEl(taskBox,'input');reviewer.placeholder='Duplicate reviewer UUID';const ref=mmEl(taskBox,'input');ref.placeholder='Pending duplicate review number';mmBtn(taskBox,'Assign duplicate',async()=>{await taskRpc('assign_duplicate',{assigned_to:reviewer.value,review_id:ref.value});await mmEmployeeApprovalPanel()});const taskRows=mmEl(taskBox,'div');mmBtn(taskBox,'Load tasks',async()=>{const tasks=await taskRpc('list');taskRows.replaceChildren();if(!tasks.length)mmEl(taskRows,'p','No tasks assigned yet.');for(const t of tasks){const a=mmEl(taskRows,'section');mmEl(a,'p',`${t.title} · ${t.status}`);const assignee=mmEl(a,'input');assignee.value=t.assigned_to;const priority=mmEl(a,'select');for(const k of ['low','normal','high','urgent']){const o=mmEl(priority,'option',k);o.value=k;}priority.value=t.priority;const due=mmEl(a,'input');due.placeholder='ISO deadline with timezone';due.value=t.due_at||'';if(!['pending','in_progress','correction_required'].includes(t.status)){assignee.disabled=priority.disabled=due.disabled=true;continue;}mmBtn(a,'Cancel task',async()=>{if(confirm('Cancel '+t.title+'?')){await taskRpc('cancel',{task_id:t.task_id});await mmEmployeeApprovalPanel();}});mmBtn(a,'Save task',async()=>{await taskRpc('update',{task_id:t.task_id,assigned_to:assignee.value,priority:priority.value,due_at:due.value});await mmEmployeeApprovalPanel();});}});const rows=await rpc('owner_list');if(!rows.length)mmEl(p,'p','No submissions yet.');const filter=mmEl(p,'input');filter.placeholder='Filter employee, type, date or status';const list=mmEl(p,'div');
+ function render(){list.replaceChildren();for(const r of rows.filter(x=>[x.actor,x.kind,x.status,x.created_at].join(' ').toLowerCase().includes(filter.value.toLowerCase()))){const a=mmEl(list,'details');mmEl(a,'summary',`#${r.id} · ${r.kind} · ${r.status} · ${r.actor}`);mmEl(a,'pre',JSON.stringify(r.payload,null,2));mmEl(a,'p',r.decision_note||'');if(r.status!=='pending')continue;const note=mmEl(a,'textarea');note.placeholder='Decision reason (15+ characters)';const candidate=mmEl(a,'input');candidate.placeholder='Candidate UUID (duplicate only)';if(['duplicate_review','edit','classify','classification_suggest','verify'].includes(r.kind))mmBtn(a,'Compare original and proposed',async()=>{const data=await rpc('owner_inspect',{id:r.id});for(const [key,value] of Object.entries(data||{})){mmEl(a,'h4',key);mmEl(a,'pre',JSON.stringify(value,null,2));}});const fields={};if(r.kind==='dictionary_suggest')for(const k of ['node_kind','parent','code']){mmEl(a,'label',k);fields[k]=mmEl(a,'input');}for(const decision of ['approved','rejected','correction_required']){mmBtn(a,decision,async()=>{if(!confirm('Confirm '+decision+' for submission '+r.id))return;await rpc('owner_decide',{id:r.id,decision,note:note.value,candidate:candidate.value,...Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value]))});await mmEmployeeApprovalPanel();});}}}filter.oninput=render;render();
+}
+const mmEmployeeApproval=document.createElement('details');mmEmployeeApproval.className='p-4 border rounded-xl';mmEmployeeApproval.innerHTML='<summary>Employee approval workspace (Owner MFA)</summary><div id="mm-employee-approval"></div>';document.getElementById('owner-team-output').before(mmEmployeeApproval);mmEmployeeApproval.addEventListener('toggle',()=>{if(mmEmployeeApproval.open)mmEmployeeApprovalPanel().catch(e=>document.getElementById('mm-employee-approval').textContent=e.message)});
+</script></body>
 </html>
