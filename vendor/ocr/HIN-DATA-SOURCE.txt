@@ -1,0 +1,5 @@
+Tesseract official tessdata_fast repository: https://github.com/tesseract-ocr/tessdata_fast/blob/main/hin.traineddata
+Fetched via read-only repository API 2026-12-18.
+Git blob SHA-1: a8f0aaec09378115b12a2c6287c57695d082aea2
+SHA-256: 4c73ffc59d497c186b19d1e90f5d721d678ea6b2e277b719bee4e2af12271825
+Unmodified traineddata. Apache License 2.0; accompanying HIN-DATA-LICENSE.txt.

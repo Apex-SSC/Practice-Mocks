@@ -1,0 +1,27 @@
+.mm-tax-section{border:1px solid var(--owner-border);border-radius:12px;padding:15px;min-width:0}
+.mm-tax-head,.mm-tax-toolbar,.mm-tax-pager{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.mm-tax-head{justify-content:space-between;margin:0 0 9px}
+.mm-tax-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.mm-tax-field{display:flex;flex-direction:column;gap:5px;font-weight:650;font-size:.78rem;min-width:0;color:var(--owner-ink)}
+.mm-tax-section :is(select,input){min-width:0;max-width:100%;border:1px solid var(--owner-border);border-radius:8px;background:var(--panel);color:var(--owner-ink);padding:8px 10px;font:inherit;font-size:.85rem}
+.mm-tax-field select{width:100%;font-weight:500}
+.mm-tax-toolbar{margin:12px 0}.mm-tax-toolbar input{flex:1;min-width:145px}
+.mm-tax-btn{padding:7px 11px;border:1px solid var(--owner-border);border-radius:8px;background:var(--panel);color:var(--owner-ink);font-size:.8rem;font-weight:650;cursor:pointer}
+.mm-tax-btn:disabled,.mm-tax-section select:disabled,.mm-tax-section input:disabled{opacity:.48;cursor:not-allowed}
+.mm-tax-btn:hover:not(:disabled){background:var(--wash);border-color:var(--studio)}
+.mm-tax-muted{display:block;color:var(--owner-ink);opacity:.72;font-size:.79rem;font-weight:400;overflow-wrap:anywhere}
+.mm-tax-list{display:grid;gap:5px;margin-top:8px}
+.mm-tax-row{display:flex;align-items:center;flex-wrap:wrap;gap:9px;border:1px solid var(--owner-border);border-radius:9px;padding:9px 10px;background:var(--panel)}
+.mm-tax-row-text{flex:1;min-width:130px;overflow-wrap:anywhere;line-height:1.35;font-size:.87rem}
+.mm-tax-chip{background:var(--wash);border-radius:12px;padding:3px 8px;color:var(--studio);font-size:.72rem;font-weight:650}.mm-tax-chip[data-state=archived]{color:var(--owner-ink);opacity:.75}
+.mm-tax-actions{font-size:.8rem;max-width:100%;min-width:70px}.mm-tax-actions summary{cursor:pointer;font-weight:650;padding:5px;color:var(--studio)}
+.mm-tax-actions[open]{flex-basis:100%;display:flex;border-top:1px solid var(--owner-border);padding:5px 0 0}
+.mm-tax-actions button,.mm-tax-actions select{margin:4px;max-width:100%}
+.mm-tax-pager{justify-content:center;margin-top:10px;font-size:.82rem}
+.mm-tax-section[aria-busy=true] .mm-tax-btn{opacity:.55;pointer-events:none}
+.mm-tax-fold{border:1px solid var(--owner-border);border-radius:10px;padding:10px 12px}.mm-tax-fold>summary{cursor:pointer;font-weight:750;font-size:.85rem}
+.mm-tax-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 0}.mm-tax-form input{width:100%}.mm-tax-form button{grid-column:1/-1;justify-self:start}
+#taxonomy-merge-history{max-height:280px;overflow:auto}
+#release-diagnostics{max-height:200px;overflow:auto}
+@media(max-width:900px){.mm-tax-filters,.mm-tax-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.mm-tax-filters,.mm-tax-form{grid-template-columns:1fr}.mm-tax-row{align-items:flex-start}.mm-tax-section{padding:10px}}
