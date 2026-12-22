@@ -1011,6 +1011,20 @@ try {
         <button class="mm-btn mm-btn-primary mm-btn-lg w-full" id="btn-stu-register" type="submit">Create free account</button>
         <button class="mm-btn mm-btn-secondary w-full" onclick="mmShowRegistration(false)" type="button">Already registered? Sign in</button>
       </form>
+      <form class="hidden space-y-3 mm-card-subtle p-3" id="student-otp-form" onsubmit="mmVerifyStudentOtp(event)">
+        <h3 class="mm-card-title" id="stu-otp-title">Verify your email</h3>
+        <p class="mm-secondary-text text-xs" id="stu-otp-description">Enter the code from your email.</p>
+        <label class="mm-label" for="stu-otp-email">Email address</label>
+        <input class="mm-input" id="stu-otp-email" type="email" autocomplete="email" required/>
+        <label class="mm-label" for="stu-otp-code">6-digit email code</label>
+        <input class="mm-input" id="stu-otp-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required placeholder="000000"/>
+        <button class="mm-btn mm-btn-primary w-full" id="btn-stu-otp" type="submit">Verify code</button>
+        <div class="flex flex-wrap gap-2">
+          <button class="mm-btn mm-btn-secondary" id="btn-stu-otp-resend" type="button" onclick="mmResendStudentOtp()">Resend code</button>
+          <button class="mm-btn mm-btn-secondary" type="button" onclick="mmCloseStudentOtp()">Cancel</button>
+        </div>
+      </form>
+      <button class="mm-btn mm-btn-secondary w-full" id="btn-stu-enter-verify" onclick="mmOpenStudentOtp(stuEmailAddress(),'signup')" type="button">Enter email verification code</button>
       <div class="mm-secondary-text text-xs">TEST environment · use test accounts only</div>
       <div aria-live="polite" class="text-xs font-semibold min-h-[1.25rem] whitespace-pre-wrap" id="student-auth-status" role="status" style="color: var(--mm-danger);"></div>
 
@@ -1027,7 +1041,7 @@ try {
   <div class="mm-card w-full max-w-md space-y-4">
     <div>
       <h2 class="mm-section-title">Set a New Go with Growth Password</h2>
-      <p class="mm-secondary-text mt-1">Your recovery link has been verified. Choose a new password to continue.</p>
+      <p class="mm-secondary-text mt-1">Your recovery request has been verified. Choose a new password to continue.</p>
     </div>
     <form class="space-y-3" id="student-recovery-form" onsubmit="handleStudentPasswordReset(event)">
       <div>
@@ -2298,6 +2312,7 @@ async function callStudentRpc(fnName, args = {}) {
 
 function showStudentRecoveryScreen(message = "") {
   stuRecoveryMode = true;
+  try { sessionStorage.setItem("gwg-test-recovery-pending","1"); } catch (_) {}
   document.getElementById("student-auth-screen")?.classList.add("hidden");
   document.getElementById("student-shell")?.classList.add("hidden");
   document.getElementById("student-recovery-screen")?.classList.remove("hidden");
@@ -2307,6 +2322,8 @@ function showStudentRecoveryScreen(message = "") {
 
 function returnToStudentLogin(message = "") {
   stuRecoveryMode = false;
+  try { sessionStorage.removeItem("gwg-test-recovery-pending"); } catch (_) {}
+  mmCloseStudentOtp(true);
   document.getElementById("student-recovery-screen")?.classList.add("hidden");
   document.getElementById("student-shell")?.classList.add("hidden");
   document.getElementById("student-auth-screen")?.classList.remove("hidden");
@@ -2329,7 +2346,7 @@ async function handleStudentPasswordReset(ev) {
   status.textContent = "Updating password…";
   try {
     const verified = unwrapRpc(await sbStudent.auth.getUser())?.user;
-    if (!verified?.id || !stuRecoveryMode) throw new Error("Request a fresh recovery link.");
+    if (!verified?.id || !stuRecoveryMode) throw new Error("Request a fresh recovery code or link.");
     const result = await sbStudent.auth.updateUser({ password });
     if (result.error) throw result.error;
     try { await sbStudent.auth.signOut({ scope: "local" }); } catch (_) {}
@@ -2351,6 +2368,7 @@ if (sbStudent) {
 
 function mmShowRegistration(show) {
   if (stuAuthBusy) return;
+  mmCloseStudentOtp(true);
   document.getElementById("student-login-form").classList.toggle("hidden",show);
   document.getElementById("student-register-form").classList.toggle("hidden",!show);
   document.getElementById("btn-stu-register-toggle").classList.toggle("hidden",show);
@@ -2366,6 +2384,71 @@ function mmRegistrationVisibility(id,button) {
   button.setAttribute("aria-pressed",String(show));
 }
 let stuEmailCooldown=0;
+let stuOtpMode=null;
+let stuOtpVerifyPauseUntil=0;
+let stuOtpFailures=0;
+function mmOpenStudentOtp(email,mode) {
+  if (stuAuthBusy || stuSessionActive || stuRecoveryMode) return;
+  stuOtpMode=mode==="recovery"?"recovery":"signup";
+  document.getElementById("stu-otp-email").value=String(email||"").trim().toLowerCase();
+  document.getElementById("stu-otp-code").value="";
+  document.getElementById("stu-otp-title").textContent=stuOtpMode==="recovery"?"Verify password recovery":"Verify your email";
+  document.getElementById("stu-otp-description").textContent=stuOtpMode==="recovery"?"Enter the code sent to your email to set a new password.":"Enter your email verification code. No email link is needed.";
+  document.getElementById("student-otp-form").classList.remove("hidden");
+}
+function mmCloseStudentOtp(force=false) {
+  if (stuAuthBusy&&!force)return;
+  stuOtpMode=null;
+  document.getElementById("student-otp-form")?.classList.add("hidden");
+  document.getElementById("student-otp-form")?.reset();
+}
+async function mmResendStudentOtp(){
+  if(!stuOtpMode||!stuEmailReady())return;
+  const email=document.getElementById("stu-otp-email").value.trim().toLowerCase();
+  if(!stuValidEmail(email)){setStuAuthMsg("Enter your student email first.");return;}
+  const mode=stuOtpMode;
+  stuAuthBusy=true;stuEmailCooldown=Date.now()+60000;
+  try{
+    const r=mode==="recovery"?await sbStudent.auth.resetPasswordForEmail(email,{redirectTo:STU_TEST_REDIRECT}):await sbStudent.auth.resend({type:"signup",email,options:{emailRedirectTo:STU_TEST_REDIRECT}});
+    if(r.error&&!["user_already_exists","email_exists"].includes(r.error.code))throw r.error;
+    setStuAuthMsg("If eligible, a new code will be sent. Check your email.");
+  }catch(_){setStuAuthMsg("Unable to resend. Wait a minute and try again.");}
+  finally{stuAuthBusy=false;}
+}
+async function mmVerifyStudentOtp(ev){
+  ev.preventDefault();
+  if(!sbStudent||!stuOtpMode||stuAuthBusy||stuSessionActive||stuRecoveryMode)return;
+  const email=document.getElementById("stu-otp-email").value.trim().toLowerCase();
+  const token=document.getElementById("stu-otp-code").value.trim(),mode=stuOtpMode;
+  if(!stuValidEmail(email)||!/^[0-9]{6}$/.test(token)){setStuAuthMsg("Enter a valid email and six-digit code.");return;}
+  if(Date.now()<stuOtpVerifyPauseUntil){setStuAuthMsg("Too many unsuccessful attempts. Wait a minute and try again.");return;}
+  stuAuthBusy=true;const btn=document.getElementById("btn-stu-otp");btn.disabled=true;
+  document.getElementById("stu-otp-code").value="";
+  let accepted=false;
+  try{
+    setStuAuthMsg("Verifying code…");
+    const response=unwrapRpc(await sbStudent.auth.verifyOtp({email,token,type:mode==="recovery"?"recovery":"email"}));
+    if(!response?.session)throw new Error("Verified session required");
+    accepted=true;stuOtpFailures=0;stuOtpVerifyPauseUntil=0;
+    const user=unwrapRpc(await sbStudent.auth.getUser())?.user;
+    if(!user?.id||!user.email_confirmed_at||String(user.email||"").toLowerCase()!==email)throw new Error("Verified email required");
+    mmCloseStudentOtp(true);
+    document.getElementById("stu-email").value=email;
+    if(mode==="recovery"){showStudentRecoveryScreen("Code verified. Set your new password.");return;}
+    if(stuRecoveryMode){throw new Error("Unexpected recovery session");}
+    await mmActivateVerifiedStudent(user);
+  }catch(_){
+    if(accepted){
+      stuSessionActive=false;
+      try{await sbStudent.auth.signOut({scope:"local"});}catch(_){}
+      returnToStudentLogin("Verified code but account access could not be opened. Contact support.");
+    }else{
+      stuOtpFailures++;
+      if(stuOtpFailures>=5){stuOtpFailures=0;stuOtpVerifyPauseUntil=Date.now()+60000;}
+      setStuAuthMsg("Code expired or incorrect, or request could not be completed. Check your email or request a new code.");
+    }
+  }finally{stuAuthBusy=false;btn.disabled=false;}
+}
 function stuEmailAddress() {
   return (document.getElementById("student-register-form").classList.contains("hidden")?document.getElementById("stu-email"):document.getElementById("stu-reg-email")).value.trim().toLowerCase();
 }
@@ -2393,7 +2476,8 @@ async function mmRegisterStudent(ev) {
     if(r.data?.session){await sbStudent.auth.signOut({scope:"local"});throw new Error("Verification required");}
     document.getElementById("stu-email").value=email;
     stuAuthBusy=false;mmShowRegistration(false);
-    setStuAuthMsg("If eligible, check your inbox for a verification email. Already have an account? Sign in or reset your password.");
+    mmOpenStudentOtp(email,"signup");
+    setStuAuthMsg("If eligible, check your inbox for a verification code. Already verified? Sign in or reset your password.");
   } catch (_) {setStuAuthMsg("Unable to request registration. Wait a minute and try again or contact support.");}
   finally {stuAuthBusy=false;button.disabled=false;document.getElementById("stu-reg-password").value="";document.getElementById("stu-reg-confirm").value="";}
 }
@@ -2404,6 +2488,7 @@ async function mmResendVerification(){
   stuAuthBusy=true;stuEmailCooldown=Date.now()+60000;
   try{const r=await sbStudent.auth.resend({type:"signup",email,options:{emailRedirectTo:STU_TEST_REDIRECT}});
       if(r.error && !["user_already_exists","email_exists"].includes(r.error.code))throw r.error;
+      stuAuthBusy=false;mmShowRegistration(false);mmOpenStudentOtp(email,"signup");
       setStuAuthMsg("If your account needs verification, a new email will be sent.");}
   catch(_){setStuAuthMsg("Unable to resend verification. Try again later.");}finally{stuAuthBusy=false;}
 }
@@ -2413,7 +2498,8 @@ async function mmForgot(){
   if(!stuValidEmail(email)){setStuAuthMsg("Enter your student email address first.");return;}
   stuAuthBusy=true;stuEmailCooldown=Date.now()+60000;
   try{const r=await sbStudent.auth.resetPasswordForEmail(email,{redirectTo:STU_TEST_REDIRECT});if(r.error)throw r.error;
-      setStuAuthMsg("If your account is eligible, a recovery email will be sent.");}
+      stuAuthBusy=false;mmShowRegistration(false);mmOpenStudentOtp(email,"recovery");
+      setStuAuthMsg("If your account is eligible, a recovery code will be sent.");}
   catch(_){setStuAuthMsg("Unable to request recovery. Try again later.");}finally{stuAuthBusy=false;}
 }
 async function mmGoogleSignIn(){
@@ -2449,7 +2535,7 @@ async function handleStudentSignIn(ev){
   if(stuAuthBusy||stuSessionActive||stuRecoveryMode)return;
   stuAuthBusy=true;document.getElementById("stu-password").value="";
   try{setStuAuthMsg("Signing in…");unwrapRpc(await sbStudent.auth.signInWithPassword({email,password}));
-      const user=unwrapRpc(await sbStudent.auth.getUser())?.user;await mmActivateVerifiedStudent(user);}
+      const user=unwrapRpc(await sbStudent.auth.getUser())?.user;mmCloseStudentOtp(true);await mmActivateVerifiedStudent(user);}
   catch(_){stuSessionActive=false;document.getElementById("student-shell").classList.add("hidden");document.getElementById("student-auth-screen").classList.remove("hidden");
       try{await sbStudent.auth.signOut({scope:"local"});}catch(_){}
       setStuAuthMsg("Sign-in failed. Check credentials, email verification or student access.");}
@@ -5731,9 +5817,9 @@ window.addEventListener("load", async () => {
   try {
     const session=unwrapRpc(await sbStudent.auth.getSession())?.session;
     if(stuCallbackError){try{await sbStudent.auth.signOut({scope:"local"});}catch(_){}returnToStudentLogin("Link expired or sign-in was cancelled. Request a fresh link.");return;}
-    if(!session){if(stuRecoveryLink||stuRecoveryMode)returnToStudentLogin("Recovery link expired. Request a new link.");return;}
+    if(!session){if(stuRecoveryLink||stuRecoveryMode||sessionStorage.getItem("gwg-test-recovery-pending")==="1")returnToStudentLogin("Recovery expired. Request a new code.");return;}
     const user=unwrapRpc(await sbStudent.auth.getUser())?.user;
-    if(stuRecoveryLink||stuRecoveryMode){showStudentRecoveryScreen();return;}
+    if(stuRecoveryLink||stuRecoveryMode||sessionStorage.getItem("gwg-test-recovery-pending")==="1"){showStudentRecoveryScreen();return;}
     await mmActivateVerifiedStudent(user);
   } catch (_) {
     stuSessionActive=false;try{await sbStudent.auth.signOut({scope:"local"});}catch(_){}
