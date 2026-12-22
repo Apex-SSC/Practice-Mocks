@@ -970,7 +970,7 @@ try {
 
       <div class="mm-card-subtle text-xs space-y-1">
         <div class="font-bold">Welcome back</div>
-        <div class="mm-secondary-text">Sign in with your invited student account to continue your preparation.</div>
+        <div class="mm-secondary-text">Sign in or create your free student account.</div>
       </div>
 
       <form class="space-y-3" id="student-login-form" novalidate onsubmit="handleStudentSignIn(event)">
@@ -997,11 +997,26 @@ try {
 
 
 
+      <div class="space-y-3">
+        <button class="mm-btn mm-btn-secondary w-full" id="btn-stu-google" onclick="mmGoogleSignIn()" type="button">Continue with Google</button>
+        <button class="mm-btn mm-btn-secondary w-full" id="btn-stu-register-toggle" onclick="mmShowRegistration(true)" type="button">Create free account</button>
+      </div>
+      <form class="hidden space-y-3" id="student-register-form" onsubmit="mmRegisterStudent(event)">
+        <h3 class="mm-card-title">Create your student account</h3>
+        <p class="mm-secondary-text text-xs">Free student access after email verification. No payment required.</p>
+        <div><label class="mm-label" for="stu-reg-name">Full name</label><input class="mm-input" id="stu-reg-name" autocomplete="name" required maxlength="100"/></div>
+        <div><label class="mm-label" for="stu-reg-email">Email address</label><input class="mm-input" id="stu-reg-email" autocomplete="email" type="email" required/></div>
+        <div><label class="mm-label" for="stu-reg-password">Password</label><div class="mm-password-wrap"><input class="mm-input" id="stu-reg-password" autocomplete="new-password" type="password" required minlength="8" placeholder="At least 8 characters"/><button class="mm-password-toggle" aria-label="Show password" aria-controls="stu-reg-password" aria-pressed="false" onclick="mmRegistrationVisibility('stu-reg-password',this)" type="button">Show</button></div></div>
+        <div><label class="mm-label" for="stu-reg-confirm">Confirm password</label><div class="mm-password-wrap"><input class="mm-input" id="stu-reg-confirm" autocomplete="new-password" type="password" required minlength="8"/><button class="mm-password-toggle" aria-label="Show password" aria-controls="stu-reg-confirm" aria-pressed="false" onclick="mmRegistrationVisibility('stu-reg-confirm',this)" type="button">Show</button></div></div>
+        <button class="mm-btn mm-btn-primary mm-btn-lg w-full" id="btn-stu-register" type="submit">Create free account</button>
+        <button class="mm-btn mm-btn-secondary w-full" onclick="mmShowRegistration(false)" type="button">Already registered? Sign in</button>
+      </form>
+      <div class="mm-secondary-text text-xs">TEST environment · use test accounts only</div>
       <div aria-live="polite" class="text-xs font-semibold min-h-[1.25rem] whitespace-pre-wrap" id="student-auth-status" role="status" style="color: var(--mm-danger);"></div>
 
       <div class="pt-3 border-t flex items-center justify-between text-xs" style="border-color: var(--mm-border);">
         <button class="font-semibold hover:underline" onclick="mmForgot()" style="color: var(--mm-accent);" type="button">Forgot password?</button>
-<span class="mm-secondary-text">Invited students</span>
+<button class="font-semibold hover:underline" onclick="mmResendVerification()" style="color: var(--mm-accent);" type="button">Resend verification</button>
       </div>
     </div>
   </div>
@@ -1026,7 +1041,7 @@ try {
       <button class="mm-btn mm-btn-primary mm-btn-lg w-full" id="btn-stu-reset-password" type="submit">Update Password</button>
     </form>
     <div aria-live="polite" class="text-xs font-semibold min-h-[1.25rem] whitespace-pre-wrap" id="student-recovery-status" role="status"></div>
-    <button class="mm-btn mm-btn-secondary mm-btn-sm" onclick="returnToStudentLogin()" type="button">Back to Student Sign In</button>
+    <button class="mm-btn mm-btn-secondary mm-btn-sm" onclick="mmCancelRecovery()" type="button">Back to Student Sign In</button>
   </div>
 </div>
 
@@ -1966,7 +1981,7 @@ try {
           </div>
 
           <div class="lg:col-span-7 mm-card space-y-3">
-            <h2 class="mm-card-title">Active &amp; Past Subscriptions</h2>
+            <h2 class="mm-card-title">Active &amp; Past Subscriptions</h2><p class="mm-secondary-text text-xs">Free access is included with every active student account. Paid subscriptions are shown below.</p>
             <div class="space-y-2 text-xs" id="my-subscriptions"></div><div class="mm-card-subtle mt-3 p-3"><strong>Payment history</strong><p class="mm-secondary-text">Recorded payments only. A payment record is not a tax invoice.</p><button type="button" id="mm-payment-refresh" class="mm-btn" onclick="mmLoadPaymentHistory()">Refresh payments</button><div id="mm-payment-history" class="space-y-2 mt-2" aria-live="polite"></div></div>
           </div>
         </div>
@@ -2072,16 +2087,23 @@ try {
 
 <script>
 /* ==================== SUPABASE & CORE CONFIGURATION ==================== */
-const SUPABASE_URL = "https://tcjloughtxmogxcpqdqw.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_4e-HHb_3M3iBERWuzwRxDg_Agoeb19u";
+const SUPABASE_URL = "https://xrrkyxzyjjtlwktrzsxp.supabase.co";
+// Test branch is deliberately local-only, never connected to the live domain.
+const STU_TEST_REDIRECT = "http://localhost:8000/Student.html";
+const STU_TEST_ORIGIN_OK = location.origin === "http://localhost:8000" && location.pathname === "/Student.html";
+const stuInitialHash = new URLSearchParams(location.hash.slice(1));
+const stuInitialQuery = new URLSearchParams(location.search);
+const stuRecoveryLink = stuInitialHash.get("type") === "recovery";
+const stuCallbackError = stuInitialHash.has("error") || stuInitialHash.has("error_code") || stuInitialQuery.has("error") || stuInitialQuery.has("error_code");
+const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhycmt5eHp5amp0bHdrdHJ6c3hwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MzcyNTAsImV4cCI6MjExMjQxMzI1MH0.Pj4gCQuL-vQCKPzutDj_f_9_m2hkwfzTi-vjXD0qAQ8";
 
-const sbStudent = window.supabase && SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY
+const sbStudent = STU_TEST_ORIGIN_OK && window.supabase && SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
       auth: {
         persistSession: true,
         autoRefreshToken: true,
         storage: window.sessionStorage,
-        storageKey: "mockmint-prod-student-auth",
+        storageKey: "gwg-test-student-auth",
         detectSessionInUrl: true
       }
     })
@@ -2306,6 +2328,8 @@ async function handleStudentPasswordReset(ev) {
   button.disabled = true;
   status.textContent = "Updating password…";
   try {
+    const verified = unwrapRpc(await sbStudent.auth.getUser())?.user;
+    if (!verified?.id || !stuRecoveryMode) throw new Error("Request a fresh recovery link.");
     const result = await sbStudent.auth.updateUser({ password });
     if (result.error) throw result.error;
     try { await sbStudent.auth.signOut({ scope: "local" }); } catch (_) {}
@@ -2325,69 +2349,111 @@ if (sbStudent) {
   });
 }
 
-async function mmForgot() {
-  if (!sbStudent) {
-    setStuAuthMsg("Password recovery unavailable. Please retry shortly.");
-    return;
-  }
-  const email = document.getElementById("stu-email").value.trim();
-  if (!email) {
-    setStuAuthMsg("Enter your student email address first.");
-    return;
-  }
-  try {
-    const r = await sbStudent.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
-    if (r.error) throw r.error;
-    setStuAuthMsg("If your account is eligible, a recovery email will be sent.");
-  } catch (_) {
-    setStuAuthMsg("Unable to request recovery. Try again later.");
-  }
+function mmShowRegistration(show) {
+  if (stuAuthBusy) return;
+  document.getElementById("student-login-form").classList.toggle("hidden",show);
+  document.getElementById("student-register-form").classList.toggle("hidden",!show);
+  document.getElementById("btn-stu-register-toggle").classList.toggle("hidden",show);
+  if (!show) document.getElementById("student-register-form").reset();
+  setStuAuthMsg("");
 }
-
-async function handleStudentSignIn(ev) {
+function mmRegistrationVisibility(id,button) {
+  const input=document.getElementById(id);
+  const show=input.type==="password";
+  input.type=show?"text":"password";
+  button.textContent=show?"Hide":"Show";
+  button.setAttribute("aria-label",show?"Hide password":"Show password");
+  button.setAttribute("aria-pressed",String(show));
+}
+let stuEmailCooldown=0;
+function stuEmailAddress() {
+  return (document.getElementById("student-register-form").classList.contains("hidden")?document.getElementById("stu-email"):document.getElementById("stu-reg-email")).value.trim().toLowerCase();
+}
+function stuValidEmail(email) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)&&email.length<=254; }
+function stuEmailReady() {
+  if (!sbStudent) {setStuAuthMsg("Open the Test portal at http://localhost:8000/Student.html.");return false;}
+  if (stuAuthBusy || stuSessionActive || stuRecoveryMode) return false;
+  if(Date.now()<stuEmailCooldown){setStuAuthMsg("Please wait 60 seconds between email requests.");return false;}
+  return true;
+}
+async function mmRegisterStudent(ev) {
   ev.preventDefault();
-  const email = document.getElementById("stu-email").value.trim();
-  const password = document.getElementById("stu-password").value;
-  if (!email || !email.includes("@")) {
-    setStuAuthMsg("Please enter a valid student email address.");
-    return;
-  }
-  if (!password) {
-    setStuAuthMsg("Please enter your password.");
-    return;
-  }
-  if (!sbStudent) {
-    setStuAuthMsg("Sign-in unavailable. Please refresh and retry.");
-    return;
-  }
-  if (stuAuthBusy || stuSessionActive) return;
-  stuAuthBusy = true;
-  const displayName = document.getElementById("stu-display-name").value.trim();
-  document.getElementById("stu-password").value = "";
-
+  if(!stuEmailReady())return;
+  const email=stuEmailAddress(),name=document.getElementById("stu-reg-name").value.trim();
+  const password=document.getElementById("stu-reg-password").value,confirm=document.getElementById("stu-reg-confirm").value;
+  if(!stuValidEmail(email)||!name||name.length>100){setStuAuthMsg("Enter a valid name and email.");return;}
+  if(password.length<8||password!==confirm){setStuAuthMsg("Use at least 8 characters and matching passwords.");return;}
+  stuAuthBusy=true;stuEmailCooldown=Date.now()+60000;
+  const button=document.getElementById("btn-stu-register");button.disabled=true;
   try {
-    setStuAuthMsg("Signing in…");
-    const authData = unwrapRpc(await sbStudent.auth.signInWithPassword({ email, password }));
-    if (!authData?.user?.id) throw new Error("Sign-in did not return an authenticated user.");
-    stuSessionActive = true;
-
-    await callStudentRpc("mockmint_business", { p_action: "enroll", p_data: { name: displayName } });
-
-    setStuAuthMsg("");
-    document.getElementById("student-auth-screen").classList.add("hidden");
-    document.getElementById("student-shell").classList.remove("hidden");
-    document.getElementById("stu-session-meta").textContent = `${email} • Live RPC Connected`;
-
-    mmWelcome(displayName);
-    selectStudentSection("dashboard");
-    await refreshStudentDashboard();
-  } catch (_) {
-    stuSessionActive = false;
-    try { await sbStudent.auth.signOut({ scope: "local" }); } catch (_) {}
-    setStuAuthMsg("Sign-in failed. Check your credentials or account access.");
-  } finally {
-    stuAuthBusy = false;
-  }
+    setStuAuthMsg("Requesting verification…");
+    const r=await sbStudent.auth.signUp({email,password,options:{emailRedirectTo:STU_TEST_REDIRECT,data:{full_name:name}}});
+    // Keep duplicate-account responses generic; no account enumeration.
+    if(r.error && !["user_already_exists","email_exists"].includes(r.error.code))throw r.error;
+    if(r.data?.session){await sbStudent.auth.signOut({scope:"local"});throw new Error("Verification required");}
+    document.getElementById("stu-email").value=email;
+    stuAuthBusy=false;mmShowRegistration(false);
+    setStuAuthMsg("If eligible, check your inbox for a verification email. Already have an account? Sign in or reset your password.");
+  } catch (_) {setStuAuthMsg("Unable to request registration. Wait a minute and try again or contact support.");}
+  finally {stuAuthBusy=false;button.disabled=false;document.getElementById("stu-reg-password").value="";document.getElementById("stu-reg-confirm").value="";}
+}
+async function mmResendVerification(){
+  if(!stuEmailReady())return;
+  const email=stuEmailAddress();
+  if(!stuValidEmail(email)){setStuAuthMsg("Enter your student email first.");return;}
+  stuAuthBusy=true;stuEmailCooldown=Date.now()+60000;
+  try{const r=await sbStudent.auth.resend({type:"signup",email,options:{emailRedirectTo:STU_TEST_REDIRECT}});
+      if(r.error && !["user_already_exists","email_exists"].includes(r.error.code))throw r.error;
+      setStuAuthMsg("If your account needs verification, a new email will be sent.");}
+  catch(_){setStuAuthMsg("Unable to resend verification. Try again later.");}finally{stuAuthBusy=false;}
+}
+async function mmForgot(){
+  if(!stuEmailReady())return;
+  const email=stuEmailAddress();
+  if(!stuValidEmail(email)){setStuAuthMsg("Enter your student email address first.");return;}
+  stuAuthBusy=true;stuEmailCooldown=Date.now()+60000;
+  try{const r=await sbStudent.auth.resetPasswordForEmail(email,{redirectTo:STU_TEST_REDIRECT});if(r.error)throw r.error;
+      setStuAuthMsg("If your account is eligible, a recovery email will be sent.");}
+  catch(_){setStuAuthMsg("Unable to request recovery. Try again later.");}finally{stuAuthBusy=false;}
+}
+async function mmGoogleSignIn(){
+  if(!sbStudent){setStuAuthMsg("Open the local Test portal first.");return;}
+  if(stuAuthBusy||stuSessionActive||stuRecoveryMode)return;
+  stuAuthBusy=true;const button=document.getElementById("btn-stu-google");button.disabled=true;
+  try{const r=await sbStudent.auth.signInWithOAuth({provider:"google",options:{redirectTo:STU_TEST_REDIRECT,queryParams:{prompt:"select_account"}}});if(r.error)throw r.error;}
+  catch(_){stuAuthBusy=false;button.disabled=false;setStuAuthMsg("Google sign-in could not start. Retry or use email.");}
+}
+async function mmCancelRecovery(){
+  if(!sbStudent)return;
+  try{await sbStudent.auth.signOut({scope:"local"});}catch(_){}
+  returnToStudentLogin();
+}
+async function mmActivateVerifiedStudent(user){
+  if(!user?.id||!user.email_confirmed_at||stuRecoveryMode)throw new Error("Verified student required");
+  const name=String(user.user_metadata?.full_name||user.user_metadata?.name||"").trim().slice(0,100);
+  // The database derives identity from auth.uid(), never from client-supplied role or ID.
+  unwrapRpc(await sbStudent.rpc("mockmint_business",{p_action:"enroll",p_data:{name}}));
+  stuSessionActive=true;
+  await callStudentRpc("mockmint_student",{p_action:"catalog",p_data:{}});
+  document.getElementById("student-auth-screen").classList.add("hidden");
+  document.getElementById("student-shell").classList.remove("hidden");
+  document.getElementById("stu-session-meta").textContent=`${user.email} • Student account`;
+  setStuAuthMsg("");mmWelcome(name);selectStudentSection("dashboard");await refreshStudentDashboard();
+}
+async function handleStudentSignIn(ev){
+  ev.preventDefault();
+  const email=document.getElementById("stu-email").value.trim().toLowerCase();
+  const password=document.getElementById("stu-password").value;
+  if(!stuValidEmail(email)||!password){setStuAuthMsg("Enter a valid student email and password.");return;}
+  if(!sbStudent){setStuAuthMsg("Open the local Test portal first.");return;}
+  if(stuAuthBusy||stuSessionActive||stuRecoveryMode)return;
+  stuAuthBusy=true;document.getElementById("stu-password").value="";
+  try{setStuAuthMsg("Signing in…");unwrapRpc(await sbStudent.auth.signInWithPassword({email,password}));
+      const user=unwrapRpc(await sbStudent.auth.getUser())?.user;await mmActivateVerifiedStudent(user);}
+  catch(_){stuSessionActive=false;document.getElementById("student-shell").classList.add("hidden");document.getElementById("student-auth-screen").classList.remove("hidden");
+      try{await sbStudent.auth.signOut({scope:"local"});}catch(_){}
+      setStuAuthMsg("Sign-in failed. Check credentials, email verification or student access.");}
+  finally{stuAuthBusy=false;}
 }
 
 async function signOutStudentSession(reason = "") {
@@ -5660,26 +5726,19 @@ setStudentPalette(document.documentElement.dataset.mmPalette || "green");
 
 window.addEventListener("load", async () => {
   window.MMMath.observe(document.body);
-
-  if (!sbStudent) return;
+  if (!sbStudent) {setStuAuthMsg("TEST only — open http://localhost:8000/Student.html.");return;}
+  stuAuthBusy=true;
   try {
-    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-    if (hashParams.get("type") === "recovery") showStudentRecoveryScreen();
-    if (stuRecoveryMode) return;
-    const session = unwrapRpc(await sbStudent.auth.getSession())?.session;
-    if (!session) return;
-    const user = unwrapRpc(await sbStudent.auth.getUser())?.user;
-    if (!user?.id) throw new Error("Authentication required");
-    stuSessionActive = true;
-    await callStudentRpc("mockmint_student", { p_action: "catalog", p_data: {} });
-    document.getElementById("student-auth-screen").classList.add("hidden");
-    document.getElementById("student-shell").classList.remove("hidden");
-    document.getElementById("stu-session-meta").textContent = `${user.email} • Live RPC Connected`;
-    selectStudentSection("dashboard");
-    await refreshStudentDashboard();
-  } catch (e) {
-    await signOutStudentSession(e.message);
-  }
+    const session=unwrapRpc(await sbStudent.auth.getSession())?.session;
+    if(stuCallbackError){try{await sbStudent.auth.signOut({scope:"local"});}catch(_){}returnToStudentLogin("Link expired or sign-in was cancelled. Request a fresh link.");return;}
+    if(!session){if(stuRecoveryLink||stuRecoveryMode)returnToStudentLogin("Recovery link expired. Request a new link.");return;}
+    const user=unwrapRpc(await sbStudent.auth.getUser())?.user;
+    if(stuRecoveryLink||stuRecoveryMode){showStudentRecoveryScreen();return;}
+    await mmActivateVerifiedStudent(user);
+  } catch (_) {
+    stuSessionActive=false;try{await sbStudent.auth.signOut({scope:"local"});}catch(_){}
+    returnToStudentLogin("Unable to open student account. Check access and try again.");
+  } finally {stuAuthBusy=false;}
 });
 </script>
 <script>
