@@ -1016,8 +1016,8 @@ try {
         <p class="mm-secondary-text text-xs" id="stu-otp-description">Enter the code from your email.</p>
         <label class="mm-label" for="stu-otp-email">Email address</label>
         <input class="mm-input" id="stu-otp-email" type="email" autocomplete="email" required/>
-        <label class="mm-label" for="stu-otp-code">6-digit email code</label>
-        <input class="mm-input" id="stu-otp-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required placeholder="000000"/>
+        <label class="mm-label" for="stu-otp-code">Email verification code (6 or 8 digits)</label>
+        <input class="mm-input" id="stu-otp-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="(?:[0-9]{6}|[0-9]{8})" required placeholder="Enter email code"/>
         <button class="mm-btn mm-btn-primary w-full" id="btn-stu-otp" type="submit">Verify code</button>
         <div class="flex flex-wrap gap-2">
           <button class="mm-btn mm-btn-secondary" id="btn-stu-otp-resend" type="button" onclick="mmResendStudentOtp()">Resend code</button>
@@ -2420,7 +2420,7 @@ async function mmVerifyStudentOtp(ev){
   if(!sbStudent||!stuOtpMode||stuAuthBusy||stuSessionActive||stuRecoveryMode)return;
   const email=document.getElementById("stu-otp-email").value.trim().toLowerCase();
   const token=document.getElementById("stu-otp-code").value.trim(),mode=stuOtpMode;
-  if(!stuValidEmail(email)||!/^[0-9]{6}$/.test(token)){setStuAuthMsg("Enter a valid email and six-digit code.");return;}
+  if(!stuValidEmail(email)||!/^(?:[0-9]{6}|[0-9]{8})$/.test(token)){setStuAuthMsg("Enter a valid email and the 6- or 8-digit code from your email.");return;}
   if(Date.now()<stuOtpVerifyPauseUntil){setStuAuthMsg("Too many unsuccessful attempts. Wait a minute and try again.");return;}
   stuAuthBusy=true;const btn=document.getElementById("btn-stu-otp");btn.disabled=true;
   document.getElementById("stu-otp-code").value="";
