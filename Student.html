@@ -5921,7 +5921,9 @@ function showTutorial(){
  if(disposeAdaptiveCoach)disposeAdaptiveCoach();
  page('tutorial');
  if(!window.GWGTypingCoach){panel.textContent='Typing coach could not load. Please refresh.';return}
- disposeAdaptiveCoach=window.GWGTypingCoach.mount(panel,{hindi:hi,onComplete(result){
+ const coachOwner=owner,coachKey=storageKey()+':adaptive-coach-v1';let coachHistory=[];try{if(coachOwner){const saved=JSON.parse(localStorage.getItem(coachKey)||'[]');if(Array.isArray(saved))coachHistory=saved.slice(-100)}}catch{}
+ disposeAdaptiveCoach=window.GWGTypingCoach.mount(panel,{hindi:hi,initialProgress:coachHistory.at(-1)||null,onComplete(result){
+  if(coachOwner&&owner===coachOwner){coachHistory.push(result);coachHistory=coachHistory.slice(-100);try{localStorage.setItem(coachKey,JSON.stringify(coachHistory))}catch{}}
   const p=document.createElement('p');p.textContent='Practice complete: '+result.accuracy.toFixed(1)+'% accuracy, '+result.wpm.toFixed(1)+' WPM. Start another adaptive session when ready.';panel.append(p);
  }});
 }
