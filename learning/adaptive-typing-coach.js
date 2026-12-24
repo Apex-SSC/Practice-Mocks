@@ -39,15 +39,26 @@ function makeText(level,weak={},rng=Math.random){
 }
 class Engine{
  constructor({history=[],rng=Math.random,now=()=>performance.now()}={}){
- this.rng=rng;this.now=now;this.history=history;const last=history.filter(x=>x&&x.version===2&&x.kind!=='assessment').at(-1);
+ this.rng=rng;this.now=now;this.history=history;const last=history.filter(x=>x&&x.version===2&&x.kind!=='assessment').at(-1)||history.filter(x=>x?.version===2).at(-1);
  this.level=clamp(last?.nextLevel|0,0,11);this.weak=Object.create(null);for(const k of pools[11]+' ')if(Number.isFinite(last?.weak?.[k]))this.weak[k]=clamp(last.weak[k],0,100);
- this.phase=history.some(x=>x?.version===2&&x.kind==='guided'&&x.seconds>=600&&x.accuracy>=80&&x.attempts>=30)?'ready':'intro';
+ this.phase=history.some(x=>x?.version===2&&((x.kind==='guided'&&x.seconds>=600&&x.accuracy>=80&&x.attempts>=30)||(['practice','assessment'].includes(x.kind)&&x.seconds===900)))?'ready':'intro';
  this.paused=true;this.elapsed=0;this.last=null;this.introStep=0;this.introHits=0;this.resetStats();
  }
  resetStats(){this.attempts=0;this.hits=0;this.net=0;this.backspaces=0;this.recent=new Uint8Array(80);this.recentLen=0;this.recentPos=0;this.recentHits=0;this.pos=0;this.text='';this.marks=[];this.typed=[];this.lastError=false;this.streak=0;this.speechQuiet=false;this.weakRound=Object.create(null);this.started=this.now();}
  begin(kind=this.phase){if(['practice','assessment'].includes(kind)&&this.phase!=='ready')return false;if(!['intro','guided','practice','assessment'].includes(kind))return false;this.phase=kind;this.elapsed=0;this.resetStats();this.roundLevel=this.level;this.paused=false;this.last=this.now();this.text=kind==='intro'?'fj asdf jkl; fj ':makeText(kind==='assessment'?11:this.level,this.weak,this.rng);return true}
  resume(){if(!this.paused||this.phase==='ready')return false;if(!this.text)return this.begin(this.phase);this.paused=false;this.last=this.now();return true}
  pause(){this.paused=true;this.last=null}
+ snapshot(){if(this.phase==='ready'||!this.text)return null;return {version:2,savedAt:new Date().toISOString(),phase:this.phase,roundLevel:this.roundLevel,elapsed:this.elapsed,introHits:this.introHits,text:this.text,pos:this.pos,marks:this.marks.slice(),typed:this.typed.slice(),attempts:this.attempts,hits:this.hits,net:this.net,backspaces:this.backspaces,streak:this.streak,recent:Array.from(this.recent),recentLen:this.recentLen,recentPos:this.recentPos,recentHits:this.recentHits,weak:{...this.weak},speechQuiet:this.speechQuiet}}
+ restore(d){
+  if(!d||d.version!==2||!['intro','guided','practice','assessment'].includes(d.phase)||typeof d.text!=='string'||d.text.length<1||d.text.length>1000||![...d.text].every(c=>pools[11].includes(c)||c===' ')||!Number.isInteger(d.pos)||d.pos<0||d.pos>=d.text.length||!Number.isFinite(d.elapsed)||d.elapsed<0||d.elapsed>86400||!Number.isInteger(d.roundLevel)||d.roundLevel<0||d.roundLevel>11||!Array.isArray(d.marks)||d.marks.length!==d.pos||!d.marks.every(v=>typeof v==='boolean')||!Array.isArray(d.typed)||d.typed.length!==d.pos||!d.typed.every(v=>typeof v==='string'&&v.length===1)||!Array.isArray(d.recent)||d.recent.length!==80||!d.recent.every(x=>x===0||x===1)||!Number.isInteger(d.recentLen)||d.recentLen<0||d.recentLen>80||!Number.isInteger(d.recentPos)||d.recentPos<0||d.recentPos>=80||!Number.isInteger(d.recentHits)||d.recentHits<0||d.recentHits>d.recentLen)return false;
+  if(['practice','assessment'].includes(d.phase)&&this.phase!=='ready')return false;
+  if(d.phase==='intro'&&this.phase==='ready')return false;
+  if(!['attempts','hits','net','backspaces','streak','introHits'].every(k=>Number.isInteger(d[k])&&d[k]>=0&&d[k]<=1000000)||d.hits>d.attempts||d.net>d.hits)return false;
+  if(d.savedAt&&this.history.at(-1)?.completedAt&&d.savedAt<this.history.at(-1).completedAt)return false;
+  this.phase=d.phase;this.roundLevel=d.roundLevel;this.level=d.roundLevel;this.elapsed=d.elapsed;this.introHits=d.introHits;this.text=d.text;this.pos=d.pos;this.marks=d.marks.slice();this.typed=d.typed.slice();this.attempts=d.attempts;this.hits=d.hits;this.net=d.net;this.backspaces=d.backspaces;this.streak=d.streak;this.recent=Uint8Array.from(d.recent);this.recentLen=d.recentLen;this.recentPos=d.recentPos;this.recentHits=d.recentHits;this.speechQuiet=!!d.speechQuiet;this.paused=true;this.last=null;
+  for(const k of pools[11]+' ')if(Number.isFinite(d.weak?.[k]))this.weak[k]=clamp(d.weak[k],0,100);
+  return true;
+ }
  get key(){return this.text[this.pos]||' '}
  get accuracy(){return percent(this.hits,this.attempts)}
  get recentAccuracy(){return percent(this.recentHits,this.recentLen)}
@@ -79,13 +90,13 @@ const intro=[
 ['Sit upright with relaxed shoulders. Keep feet flat, wrists neutral and eyes on the screen.','सीधे बैठें। कंधे ढीले, पैर ज़मीन पर और कलाई सीधी रखें। स्क्रीन की ओर देखें।'],
 ['Rest left fingers on A S D F and right fingers on J K L ;. Feel the raised marks on F and J.','बाईं उंगलियाँ A S D F और दाईं उंगलियाँ J K L ; पर रखें। F और J के उभरे निशान महसूस करें।'],
 ['Press the highlighted key with the matching finger; return to home row. Use a thumb for Space.','सही उंगली से चमकती कुंजी दबाएँ और होम रो पर लौटें। स्पेस के लिए अंगूठा प्रयोग करें।']];
-function mount(panel,{hindi=false,history=[],onComplete=()=>{},sync=null}={}){
- panel.replaceChildren();const doc=panel.ownerDocument,win=doc.defaultView;const engine=new Engine({history});let lang=hindi?'hi':'en',voice=true,closed=false,raf=0,interval=0,lastSpeech=0,spoken='',activeKey='',activeFinger=-1,lastPhase='',lastResult=null,focusLost=false,syncMessage='',lastPaint=0,lastIntroIndex=-1,lastHistory=null;
+function mount(panel,{hindi=false,history=[],draft=null,onDraft=()=>{},onComplete=()=>{},sync=null}={}){
+ panel.replaceChildren();const doc=panel.ownerDocument,win=doc.defaultView;const engine=new Engine({history});engine.restore(draft);let lang=hindi?'hi':'en',voice=true,closed=false,raf=0,interval=0,lastSpeech=0,spoken='',activeKey='',activeFinger=-1,lastPhase='',lastResult=null,focusLost=false,syncMessage='',lastPaint=0,lastIntroIndex=-1,lastHistory=null,lastCheckpoint=0;
  const tr=(a,b)=>lang==='hi'?b:a;const el=(tag,txt,parent,cls)=>{const n=doc.createElement(tag);if(txt!==null)n.textContent=txt;if(cls)n.className=cls;parent.append(n);return n};
  const main=el('div',null,panel,'gwg-coach');el('style',css,main);const top=el('div',null,main,'gc-top'),heading=el('h3','Personal Typing Coach',top);const controlsTop=el('div',null,top,'gc-actions');
  const button=(title,fn,parent)=>{const b=el('button',title,parent,'mm-btn mm-btn-secondary');b.type='button';b.addEventListener('click',fn);return b};
- const toggleLang=button('हिन्दी / English',()=>{lang=lang==='en'?'hi':'en';spoken='';stopSpeech();draw();},controlsTop);
- const voiceBtn=button('Voice: on',()=>{voice=!voice;spoken='';if(!voice)stopSpeech();draw()},controlsTop), replay=button('Replay voice',()=>{if(engine.guidance&&!engine.paused)speak(prompt(),true)},controlsTop);
+ const toggleLang=button('हिन्दी / English',()=>{lang=lang==='en'?'hi':'en';spoken='';stopSpeech();draw();if(!engine.paused)input.focus();},controlsTop);
+ const voiceBtn=button('Voice: on',()=>{voice=!voice;spoken='';if(!voice)stopSpeech();draw();if(!engine.paused)input.focus()},controlsTop), replay=button('Replay voice',()=>{if(engine.guidance&&!engine.paused){speak(prompt(),true);input.focus()}},controlsTop);
  const state=el('div','',main,'gc-status'),progress=el('progress',null,main,'gc-progress');progress.max=100;progress.setAttribute('aria-label','Session progress');
  const metrics=el('div',null,main,'gc-metrics'),values=[];for(const name of ['Time','Accuracy','Recent accuracy','Net WPM']){const box=el('div',null,metrics,'gc-metric');el('small',name,box);values.push(el('strong','—',box))}
  const guide=el('div',null,main,'gc-guide'),guideA=el('p','',guide),guideB=el('p','',guide);
@@ -114,16 +125,17 @@ function mount(panel,{hindi=false,history=[],onComplete=()=>{},sync=null}={}){
  start.hidden=!ready&&!engine.paused;set(start,ready?tr('Start 15-minute practice','15 मिनट का अभ्यास शुरू करें'):engine.text?tr('Resume','जारी रखें'):tr('Start 3-minute introduction','3 मिनट का परिचय शुरू करें'));pause.hidden=ready||engine.paused;assess.hidden=restart.hidden=!ready;voiceBtn.hidden=replay.hidden=!show;set(voiceBtn,voice?'Voice: on':'Voice: off');set(status,(focusLost?tr('Paused when you left the practice area. ','अभ्यास क्षेत्र छोड़ने पर रुका। '):'')+syncMessage+(!win.speechSynthesis&&show?' Voice unavailable; follow the on-screen instructions.':''));paintHistory();
  }
  function schedule(){if(!raf&&!closed)raf=win.requestAnimationFrame(()=>{raf=0;draw()})}
- function complete(r){if(!r)return;lastResult=r;stopSpeech();try{onComplete(r)}catch{}if(sync){syncMessage='Syncing session…';Promise.resolve().then(()=>sync(r)).then(()=>{if(!closed){syncMessage='Session synced.';schedule()}}).catch(()=>{if(!closed){syncMessage='Saved on this device; cloud sync will retry.';schedule()}})}}
- function pauseNow(){if(!engine.paused){complete(engine.tick());engine.pause();stopSpeech()}}
+ function checkpoint(){try{onDraft(engine.snapshot())}catch{}lastCheckpoint=performance.now()}
+ function complete(r){if(!r)return;lastResult=r;stopSpeech();try{onComplete(r);onDraft(null)}catch{}if(sync){syncMessage='Syncing session…';Promise.resolve().then(()=>sync(r)).then(()=>{if(!closed){syncMessage='Session synced.';schedule()}}).catch(()=>{if(!closed){syncMessage='Saved on this device; cloud sync will retry.';schedule()}})}}
+ function pauseNow(){if(!engine.paused){complete(engine.tick());engine.pause();stopSpeech();checkpoint()}}
  function onVisibility(){if(doc.hidden){focusLost=true;pauseNow();schedule()}}
  function onBlur(){if(!engine.paused){focusLost=true;pauseNow();schedule()}}
  input.addEventListener('beforeinput',e=>{if(e.cancelable)e.preventDefault();if(engine.paused)return;complete(engine.tick());if(engine.paused){schedule();return}if(e.inputType==='deleteContentBackward')engine.backspace();else if(e.inputType==='insertText'&&e.data?.length===1&&!e.isComposing)engine.stroke(e.data);schedule()});
  input.addEventListener('input',()=>{input.value=''});input.addEventListener('paste',e=>e.preventDefault());input.addEventListener('drop',e=>e.preventDefault());
  input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault()}if(e.key==='Backspace'){e.preventDefault();if(!engine.paused){complete(engine.tick());engine.backspace();schedule()}}if(e.key==='Tab'&&!engine.paused){focusLost=true;pauseNow();schedule()}});
  doc.addEventListener('visibilitychange',onVisibility);win.addEventListener('blur',onBlur);
- interval=win.setInterval(()=>{if(!panel.isConnected){dispose();return}if(doc.hidden||panel.hidden||!panel.getClientRects().length){if(!engine.paused){focusLost=true;pauseNow();schedule()}return}if(!engine.paused){complete(engine.tick());schedule()}},200);
- function dispose(){if(closed)return;closed=true;engine.pause();win.clearInterval(interval);if(raf)win.cancelAnimationFrame(raf);doc.removeEventListener('visibilitychange',onVisibility);win.removeEventListener('blur',onBlur);stopSpeech()}
+ interval=win.setInterval(()=>{if(!panel.isConnected){dispose();return}if(doc.hidden||panel.hidden||!panel.getClientRects().length){if(!engine.paused){focusLost=true;pauseNow();schedule()}return}if(!engine.paused){complete(engine.tick());if(performance.now()-lastCheckpoint>=15000)checkpoint();schedule()}},200);
+ function dispose(){if(closed)return;pauseNow();checkpoint();closed=true;engine.pause();win.clearInterval(interval);if(raf)win.cancelAnimationFrame(raf);doc.removeEventListener('visibilitychange',onVisibility);win.removeEventListener('blur',onBlur);stopSpeech()}
  draw();return dispose;
 }
 return {Engine,mount,nextLevel,makeText,finger,pools,titles};
